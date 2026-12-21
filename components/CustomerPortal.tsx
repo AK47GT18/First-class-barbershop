@@ -286,6 +286,7 @@ function parsePriceMwk(priceStr: string): number {
 export function CustomerPortal() {
   const router = useRouter();
   const [tab, setTab] = useState<CustomerTab>("qr");
+  const [tabRestored, setTabRestored] = useState(false);
 
   const handleLogout = () => {
     try {
@@ -319,10 +320,13 @@ export function CustomerPortal() {
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setTabRestored(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!tabRestored) return;
     try {
       window.sessionStorage.setItem("timo_portal_tab", tab);
       window.localStorage.setItem("timo_portal_tab", tab);
@@ -330,7 +334,7 @@ export function CustomerPortal() {
     } catch {
       // ignore
     }
-  }, [tab]);
+  }, [tab, tabRestored]);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [points, setPoints] = useState(65);
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);

@@ -294,6 +294,7 @@ function parseMwk(price: string) {
 export function BarberPortal() {
   const router = useRouter();
   const [tab, setTab] = useState<BarberTab>("counter");
+  const [tabRestored, setTabRestored] = useState(false);
 
   const handleLogout = () => {
     try {
@@ -326,10 +327,13 @@ export function BarberPortal() {
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setTabRestored(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!tabRestored) return;
     try {
       window.sessionStorage.setItem("timo_barber_tab", tab);
       window.localStorage.setItem("timo_barber_tab", tab);
@@ -337,7 +341,7 @@ export function BarberPortal() {
     } catch {
       // ignore
     }
-  }, [tab]);
+  }, [tab, tabRestored]);
   const [counterStep, setCounterStep] = useState<1 | 2 | 3>(1);
   const [lookupInput, setLookupInput] = useState("");
   const [lookupError, setLookupError] = useState("");

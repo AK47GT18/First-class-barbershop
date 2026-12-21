@@ -204,6 +204,7 @@ function getInitials(name: string) {
 export function AdminDashboard() {
   const router = useRouter();
   const [section, setSection] = useState<SectionId>("dashboard");
+  const [sectionRestored, setSectionRestored] = useState(false);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notifReadIds, setNotifReadIds] = useState<string[]>([]);
@@ -232,10 +233,13 @@ export function AdminDashboard() {
       }
     } catch {
       // ignore storage errors
+    } finally {
+      setSectionRestored(true);
     }
   }, []);
 
   useEffect(() => {
+    if (!sectionRestored) return;
     try {
       window.sessionStorage.setItem("timo_admin_section", section);
       window.localStorage.setItem("timo_admin_section", section);
@@ -243,7 +247,7 @@ export function AdminDashboard() {
     } catch {
       // ignore
     }
-  }, [section]);
+  }, [section, sectionRestored]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 
