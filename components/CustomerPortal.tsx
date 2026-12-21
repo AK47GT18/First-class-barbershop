@@ -813,11 +813,13 @@ export function CustomerPortal() {
 
       {/* Responsive Container: Centered single-column on mobile, 12-col split app on desktop */}
       <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-4 md:px-8 md:pt-8 lg:grid-cols-12">
-        {/* LEFT COLUMN (Persistent Digital QR Wallet Card on Desktop; hidden on mobile when on dedicated QR-only screen) */}
+        {/* LEFT COLUMN (Digital QR Wallet Card on Desktop QR view only; hidden on all other pages/tabs) */}
         <aside
-          className={`space-y-4 lg:col-span-5 xl:col-span-4 ${
-            tab === "qr" ? "hidden lg:block" : ""
-          }`}
+          className={
+            tab === "qr"
+              ? "hidden space-y-4 lg:col-span-5 lg:block xl:col-span-4"
+              : "hidden"
+          }
         >
           <div className="overflow-hidden rounded-3xl bg-[#111111] p-6 text-white shadow-lg">
             {/* Greeting + Customer Badge */}
@@ -995,7 +997,13 @@ export function CustomerPortal() {
         </aside>
 
         {/* RIGHT COLUMN (Main Interactive Content) */}
-        <main className="space-y-5 lg:col-span-7 xl:col-span-8">
+        <main
+          className={
+            tab === "qr"
+              ? "space-y-5 lg:col-span-7 xl:col-span-8"
+              : "space-y-5 lg:col-span-12"
+          }
+        >
           {/* ================= DEFAULT TAB: DEDICATED QR CHECK-IN PASS (ZERO-SCROLL ON MOBILE) ================= */}
           {tab === "qr" && (
             <div className="flex min-h-[calc(100svh-165px)] flex-col items-center justify-center lg:min-h-0 lg:items-stretch">

@@ -527,8 +527,14 @@ export function BarberPortal() {
 
       {/* Responsive Container: Centered single-column on mobile, 12-col counter workstation on desktop */}
       <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-5 md:px-8 md:pt-8 lg:grid-cols-12">
-        {/* LEFT COLUMN (Barber Identity + Live Check-In Card) */}
-        <aside className="space-y-4 lg:col-span-5 xl:col-span-4">
+        {/* LEFT COLUMN (Barber Identity + Live Check-In Card on Counter tab only) */}
+        <aside
+          className={
+            tab === "counter"
+              ? "space-y-4 lg:col-span-5 xl:col-span-4"
+              : "hidden"
+          }
+        >
           <div className="rounded-3xl bg-[#111111] p-6 text-white shadow-lg">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -612,7 +618,13 @@ export function BarberPortal() {
         </aside>
 
         {/* RIGHT COLUMN (Main Counter Flow) */}
-        <main className="space-y-5 lg:col-span-7 xl:col-span-8">
+        <main
+          className={
+            tab === "counter"
+              ? "space-y-5 lg:col-span-7 xl:col-span-8"
+              : "space-y-5 lg:col-span-12"
+          }
+        >
           {/* ================= TAB 1: COUNTER WORKFLOW STEPPER (1-2-3) ================= */}
           {tab === "counter" && (
             <div className="space-y-4">
