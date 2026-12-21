@@ -19,7 +19,7 @@ export default function ContactPage() {
         title="Get in Touch"
         meta={`${SITE_INFO.address}, ${SITE_INFO.city} · Mon–Sun 7AM–8PM`}
         subtitle="We’re here to answer your questions and assist with your grooming needs."
-        image="/images/timo/shop-front.jpg"
+        image="/images/timo/shop-front.webp"
         imageAlt="TIMO FIRST CLASS Executive Barber Shop entrance in Blantyre"
       />
 
@@ -33,7 +33,7 @@ export default function ContactPage() {
 
         <div className="mono-card relative min-h-[380px] overflow-hidden rounded-3xl bg-[#111111] lg:col-span-5">
           <Image
-            src="/images/timo/tool-cape-fade.jpg"
+            src="/images/timo/tool-cape-fade.webp"
             alt="Low taper fade at TIMO FIRST CLASS"
             fill
             priority
@@ -153,7 +153,7 @@ export default function ContactPage() {
             <div className="grid grid-cols-2 gap-4 md:col-span-6">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                 <Image
-                  src="/images/timo/curly-temple-design.jpg"
+                  src="/images/timo/curly-temple-design.webp"
                   alt="Curly textured crop with design at TIMO FIRST CLASS"
                   fill
                   sizes="(max-width: 768px) 45vw, 320px"
@@ -162,7 +162,7 @@ export default function ContactPage() {
               </div>
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                 <Image
-                  src="/images/timo/classic-buzz-taper.jpg"
+                  src="/images/timo/classic-buzz-taper.webp"
                   alt="Classic buzz taper at TIMO FIRST CLASS"
                   fill
                   sizes="(max-width: 768px) 45vw, 320px"

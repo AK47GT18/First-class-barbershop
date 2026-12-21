@@ -39,7 +39,7 @@ export default function AboutPage() {
         title="Quality grooming & exceptional experiences."
         meta="Blantyre Chirimba · 100m from M1 Road · Mon–Sun 7AM–8PM"
         subtitle="At TIMO FIRST CLASS Barber Shop, we're more than just a place to get a haircut—we're a destination for precision, hygiene, and affordable quality."
-        image="/images/timo/shop-exterior-wide.jpg"
+        image="/images/timo/shop-exterior-wide.webp"
         imageAlt="TIMO FIRST CLASS Executive Barber Shop exterior in Blantyre"
         action={
           <RollButton href="/packages" variant="glass" size="md">

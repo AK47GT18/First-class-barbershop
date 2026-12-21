@@ -25,7 +25,7 @@ export default function HomePage() {
         <div className="relative isolate flex h-[100svh] min-h-[620px] w-full flex-col justify-end overflow-hidden bg-[#111111]">
           <div className="hero-photo-zoom absolute inset-0 z-0">
             <Image
-              src="/images/timo/hero-bg.jpg"
+              src="/images/timo/hero-bg.webp"
               alt="TIMO FIRST CLASS Barber Shop interior in Blantyre"
               fill
               priority
@@ -121,7 +121,7 @@ export default function HomePage() {
               className="mono-card relative flex aspect-square flex-col justify-end overflow-hidden rounded-3xl bg-[#111111] p-6"
             >
               <Image
-                src="/images/timo/blonde-design-fade.jpg"
+                src="/images/timo/blonde-design-fade.webp"
                 alt="Blonde curly crop with curved fade design at TIMO FIRST CLASS"
                 fill
                 sizes="(max-width: 768px) 100vw, 380px"
@@ -149,7 +149,7 @@ export default function HomePage() {
               className="mono-card relative aspect-[16/10] w-full overflow-hidden rounded-3xl bg-[#f5f5f5]"
             >
               <Image
-                src="/images/timo/shop-exterior-wide.jpg"
+                src="/images/timo/shop-exterior-wide.webp"
                 alt="TIMO FIRST CLASS Executive Barber Shop exterior in Chirimba, Blantyre"
                 fill
                 sizes="(max-width: 768px) 100vw, 420px"
@@ -237,17 +237,17 @@ export default function HomePage() {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {[
             {
-              src: "/images/timo/striped-high-fade.jpg",
+              src: "/images/timo/striped-high-fade.webp",
               title: "Experienced & Friendly Barbers",
               caption: "Skilled barbers combining expertise with a welcoming vibe.",
             },
             {
-              src: "/images/timo/clean-beard-lineup.jpg",
+              src: "/images/timo/clean-beard-lineup.webp",
               title: "Hygienic Environment",
               caption: "Sanitized tools, clean stations, and safe comfort every visit.",
             },
             {
-              src: "/images/timo/client-thumbs-up.jpg",
+              src: "/images/timo/client-thumbs-up.webp",
               title: "Classy Lounge & Free WiFi",
               caption: "Relax in our waiting area with spacious, secure parking.",
             },
@@ -383,7 +383,7 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-4 md:col-span-6">
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                 <Image
-                  src="/images/timo/curly-part.jpg"
+                  src="/images/timo/curly-part.webp"
                   alt="TIMO FIRST CLASS curly fade and part"
                   fill
                   sizes="(max-width: 768px) 45vw, 320px"
@@ -392,7 +392,7 @@ export default function HomePage() {
               </div>
               <div className="relative aspect-[4/3] overflow-hidden rounded-2xl">
                 <Image
-                  src="/images/timo/kids-before-after.jpg"
+                  src="/images/timo/kids-before-after.webp"
                   alt="TIMO FIRST CLASS kids transformation"
                   fill
                   sizes="(max-width: 768px) 45vw, 320px"

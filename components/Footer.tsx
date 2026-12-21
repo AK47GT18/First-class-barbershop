@@ -24,7 +24,7 @@ export function Footer() {
       {/* Dark atmospheric background */}
       <div aria-hidden="true" className="absolute inset-0 z-0">
         <Image
-          src="/images/timo/hero-bg.jpg"
+          src="/images/timo/hero-bg.webp"
           alt=""
           fill
           sizes="100vw"

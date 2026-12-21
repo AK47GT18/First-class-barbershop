@@ -179,7 +179,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 5000,
     dateLabel: "Today, 09:15",
     daysAgo: 0,
-    image: "/images/timo/vip-twist.jpg",
+    image: "/images/timo/vip-twist.webp",
   },
   {
     id: "ch-2",
@@ -189,7 +189,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 5000,
     dateLabel: "6 days ago",
     daysAgo: 6,
-    image: "/images/timo/clean-beard-lineup.jpg",
+    image: "/images/timo/clean-beard-lineup.webp",
   },
   {
     id: "ch-3",
@@ -199,7 +199,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 10000,
     dateLabel: "19 days ago",
     daysAgo: 19,
-    image: "/images/timo/facial-2.jpg",
+    image: "/images/timo/facial-2.webp",
   },
   {
     id: "ch-4",
@@ -209,7 +209,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 5000,
     dateLabel: "27 days ago",
     daysAgo: 27,
-    image: "/images/timo/striped-high-fade.jpg",
+    image: "/images/timo/striped-high-fade.webp",
   },
   // Entries > 30 days ago automatically disappear from active view
   {
@@ -220,7 +220,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 3000,
     dateLabel: "34 days ago",
     daysAgo: 34,
-    image: "/images/timo/afro-taper.jpg",
+    image: "/images/timo/afro-taper.webp",
   },
   {
     id: "ch-6",
@@ -230,7 +230,7 @@ const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
     priceMwk: 5000,
     dateLabel: "42 days ago",
     daysAgo: 42,
-    image: "/images/timo/wave-transform.jpg",
+    image: "/images/timo/wave-transform.webp",
   },
 ];
 

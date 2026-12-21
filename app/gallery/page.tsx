@@ -17,7 +17,7 @@ export default function GalleryPage() {
         title="Make a statement with your cut."
         meta="TIMO FIRST CLASS Lookbook · Cuts, Treatments & Studio"
         subtitle="Select any frame to inspect our cuts, facials, and studio spaces in full resolution."
-        image="/images/timo/vip-twist.jpg"
+        image="/images/timo/vip-twist.webp"
         imageAlt="Twist top and skin fade at TIMO FIRST CLASS Barber Shop"
         action={
           <RollButton href="/signup" variant="glass" size="md">

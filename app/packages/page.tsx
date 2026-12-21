@@ -18,7 +18,7 @@ export default function PackagesPage() {
         title="Our Services & Pricing."
         meta="VIP Cut · Basic Cut · Cut & Wash · Kids Cut · Facial · Conditioning"
         subtitle="Premium grooming services at prices that won’t break the bank. Every MWK 1,000 earns 1 First Class loyalty point."
-        image="/images/timo/beard-fade.jpg"
+        image="/images/timo/beard-fade.webp"
         imageAlt="TIMO FIRST CLASS Barber Shop haircut and beard styling"
       />
 

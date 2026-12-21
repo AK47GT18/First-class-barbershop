@@ -2733,46 +2733,183 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Visual Comparison Bars */}
-                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-4">
-                      <div className="flex items-center justify-between">
-                        <h3 className="text-sm font-semibold text-[#111111]">
-                          Income vs Expenses Breakdown ({reportPeriod})
-                        </h3>
-                        <span className="font-mono text-xs text-[#6e6e6e]">
-                          Expense ratio: {expenseRatio}%
-                        </span>
+                    {/* Dual Graph: Waterfall / Column Margin + Expense Category Donut */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-7">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#111111]">
+                              Income vs Expenses &amp; Net Margin ({reportPeriod})
+                            </h3>
+                            <p className="text-xs text-[#6e6e6e]">
+                              Vertical P&amp;L comparison across gross intake,
+                              expenses, and net margin.
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-[#f5f5f5] px-2.5 py-1 font-mono text-[10px] font-semibold text-[#111111]">
+                            Expense ratio: {expenseRatio}%
+                          </span>
+                        </div>
+
+                        {(() => {
+                          const maxFin = Math.max(
+                            1,
+                            scaledSales,
+                            scaledExpenses,
+                            Math.abs(scaledNet)
+                          );
+                          const finCols = [
+                            {
+                              label: "Gross Revenue",
+                              val: scaledSales,
+                              pct: Math.max(10, Math.round((scaledSales / maxFin) * 100)),
+                              color: "bg-[#111111]",
+                            },
+                            {
+                              label: "Expenses",
+                              val: scaledExpenses,
+                              pct: Math.max(10, Math.round((scaledExpenses / maxFin) * 100)),
+                              color: "bg-[#737373]",
+                            },
+                            {
+                              label: "Net Margin",
+                              val: scaledNet,
+                              pct: Math.max(10, Math.round((Math.abs(scaledNet) / maxFin) * 100)),
+                              color: "bg-[#e58e1a]",
+                            },
+                          ];
+                          return (
+                            <div className="relative flex h-52 items-end justify-around gap-6 border-b border-[#ececec] px-4 pt-6 pb-2">
+                              <div className="pointer-events-none absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between">
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                              </div>
+                              {finCols.map((col) => (
+                                <div
+                                  key={col.label}
+                                  className="relative z-10 flex h-full flex-1 max-w-[110px] flex-col items-center justify-end gap-2"
+                                >
+                                  <span className="font-mono text-[11px] font-semibold text-[#111111] whitespace-nowrap">
+                                    {formatMwk(col.val)}
+                                  </span>
+                                  <div className="flex h-32 w-12 items-end justify-center overflow-hidden rounded-t-xl bg-[#f5f5f5]">
+                                    <div
+                                      style={{ height: `${col.pct}%` }}
+                                      className={`w-full rounded-t-xl transition-all duration-500 ${col.color}`}
+                                    />
+                                  </div>
+                                  <span className="text-center text-[11px] font-medium text-[#525252]">
+                                    {col.label}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          );
+                        })()}
                       </div>
-                      <div className="space-y-3">
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-xs">
-                            <span className="font-medium text-[#111111]">
-                              Gross Revenue
-                            </span>
-                            <span className="font-mono font-semibold">
-                              {formatMwk(scaledSales)}
-                            </span>
-                          </div>
-                          <div className="h-3 w-full rounded-full bg-[#f2f2f2]">
-                            <div className="h-full w-full rounded-full bg-[#111111]" />
-                          </div>
+
+                      {/* Expense Share Donut */}
+                      <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-5">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            Expense Share by Category
+                          </h3>
+                          <p className="text-xs text-[#6e6e6e]">
+                            Proportional cost breakdown for {reportPeriod}.
+                          </p>
                         </div>
-                        <div className="space-y-1">
-                          <div className="flex justify-between text-xs">
-                            <span className="font-medium text-[#111111]">
-                              Operating Expenses
-                            </span>
-                            <span className="font-mono font-semibold">
-                              {formatMwk(scaledExpenses)}
-                            </span>
-                          </div>
-                          <div className="h-3 w-full rounded-full bg-[#f2f2f2]">
-                            <div
-                              style={{ width: `${expenseRatio}%` }}
-                              className="h-full rounded-full bg-[#e58e1a]"
-                            />
-                          </div>
-                        </div>
+
+                        {(() => {
+                          const palette = ["#111111", "#e58e1a", "#737373", "#a3a3a3"];
+                          const circ = 2 * Math.PI * 42;
+                          const slices = filteredReportExpenses.reduce<
+                            {
+                              id: string;
+                              label: string;
+                              pct: number;
+                              dash: number;
+                              offset: number;
+                              color: string;
+                            }[]
+                          >((acc, ex, idx) => {
+                            const amt = Math.round(ex.amountMwk * periodScale);
+                            const share = scaledExpenses > 0 ? amt / scaledExpenses : 0;
+                            const dash = share * circ;
+                            const prevUsed = acc.reduce((s, x) => s + x.dash, 0);
+                            acc.push({
+                              id: ex.id,
+                              label: ex.category,
+                              pct: Math.round(share * 100),
+                              dash,
+                              offset: -prevUsed,
+                              color: palette[idx % palette.length],
+                            });
+                            return acc;
+                          }, []);
+
+                          return (
+                            <div className="my-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                              <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 120 120"
+                                  className="h-full w-full -rotate-90"
+                                  aria-label="Expense mix donut"
+                                >
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#f2f2f2"
+                                    strokeWidth="16"
+                                  />
+                                  {slices.map((sl) => (
+                                    <circle
+                                      key={sl.id}
+                                      cx="60"
+                                      cy="60"
+                                      r="42"
+                                      fill="transparent"
+                                      stroke={sl.color}
+                                      strokeWidth="16"
+                                      strokeDasharray={`${sl.dash} ${circ}`}
+                                      strokeDashoffset={sl.offset}
+                                    />
+                                  ))}
+                                </svg>
+                                <div className="absolute text-center">
+                                  <p className="font-mono text-xs font-semibold text-[#111111]">
+                                    {expenseRatio}%
+                                  </p>
+                                  <p className="text-[10px] text-[#6e6e6e]">
+                                    Cost Ratio
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="w-full space-y-2 text-xs">
+                                {slices.map((sl) => (
+                                  <div
+                                    key={sl.id}
+                                    className="flex items-center justify-between gap-2"
+                                  >
+                                    <span className="flex items-center gap-2 truncate text-[#525252]">
+                                      <span
+                                        style={{ backgroundColor: sl.color }}
+                                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                      />
+                                      <span className="truncate">{sl.label}</span>
+                                    </span>
+                                    <span className="font-mono font-semibold text-[#111111]">
+                                      {sl.pct}%
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </div>
                     </div>
 
@@ -2882,44 +3019,171 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Visual Barber Commission Bars */}
-                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
-                      <h3 className="text-sm font-semibold text-[#111111]">
-                        5% Referral Commission by Staff ({reportPeriod})
-                      </h3>
-                      {filteredReportStaff.map((s) => {
-                        const sales = Math.round(s.monthSalesMwk * periodScale);
-                        const comm = Math.round(
-                          (sales * rules.commissionPercent) / 100
-                        );
-                        const pct = Math.round((comm / maxComm) * 100);
-                        return (
-                          <div key={s.id} className="space-y-1">
-                            <div className="flex items-center justify-between text-xs">
-                              <span className="font-medium text-[#111111]">
-                                {s.name}{" "}
-                                <span className="text-[#6e6e6e]">
-                                  ({s.referredCustomers} referrals)
-                                </span>
-                              </span>
-                              <span className="font-mono font-semibold text-[#111111]">
-                                {formatMwk(comm)} ·{" "}
-                                {s.commissionPaid ? "Paid" : "Owed"}
-                              </span>
-                            </div>
-                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
-                              <div
-                                style={{ width: `${pct}%` }}
-                                className={`h-full rounded-full ${
-                                  s.commissionPaid
-                                    ? "bg-[#111111]"
-                                    : "bg-[#e58e1a]"
-                                }`}
-                              />
-                            </div>
+                    {/* Dual Graph: Staff Commission Columns vs Paid/Owed Donut */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-7">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#111111]">
+                              5% Referral Commission by Staff ({reportPeriod})
+                            </h3>
+                            <p className="text-xs text-[#6e6e6e]">
+                              Vertical columns compare commission earned and
+                              settlement status.
+                            </p>
                           </div>
-                        );
-                      })}
+                          <div className="flex items-center gap-3 text-[11px] text-[#525252]">
+                            <span className="flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-xs bg-[#111111]" />
+                              Paid
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-xs bg-[#e58e1a]" />
+                              Owed
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="overflow-x-auto pb-1">
+                          <div className="relative flex h-56 min-w-[420px] items-end justify-between gap-3 border-b border-[#ececec] px-2 pt-6 pb-2">
+                            <div className="pointer-events-none absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between">
+                              <div className="border-t border-dashed border-[#f0f0f0]" />
+                              <div className="border-t border-dashed border-[#f0f0f0]" />
+                              <div className="border-t border-dashed border-[#f0f0f0]" />
+                            </div>
+                            {filteredReportStaff.map((s) => {
+                              const sales = Math.round(
+                                s.monthSalesMwk * periodScale
+                              );
+                              const comm = Math.round(
+                                (sales * rules.commissionPercent) / 100
+                              );
+                              const pct = Math.max(
+                                8,
+                                Math.round((comm / maxComm) * 100)
+                              );
+                              return (
+                                <div
+                                  key={s.id}
+                                  className="group relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
+                                >
+                                  <span className="font-mono text-[10px] font-semibold text-[#111111] whitespace-nowrap">
+                                    {formatMwk(comm)}
+                                  </span>
+                                  <div className="flex h-36 w-full items-end justify-center">
+                                    <div
+                                      style={{ height: `${pct}%` }}
+                                      className={`w-8 rounded-t-lg transition-all duration-500 ${
+                                        s.commissionPaid
+                                          ? "bg-[#111111]"
+                                          : "bg-[#e58e1a]"
+                                      }`}
+                                    />
+                                  </div>
+                                  <span className="max-w-[74px] truncate text-center text-[10px] font-medium text-[#525252]">
+                                    {s.name.split(" ")[0]}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Paid vs Unpaid Commission Donut */}
+                      <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-5">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            Settlement Split
+                          </h3>
+                          <p className="text-xs text-[#6e6e6e]">
+                            Paid settlements vs remaining unpaid commission.
+                          </p>
+                        </div>
+
+                        {(() => {
+                          const paidAmt = Math.max(
+                            0,
+                            totalFilteredComm - totalUnpaidComm
+                          );
+                          const circ = 2 * Math.PI * 42;
+                          const paidShare =
+                            totalFilteredComm > 0
+                              ? paidAmt / totalFilteredComm
+                              : 0;
+                          const unpaidShare =
+                            totalFilteredComm > 0
+                              ? totalUnpaidComm / totalFilteredComm
+                              : 0;
+                          return (
+                            <div className="my-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                              <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 120 120"
+                                  className="h-full w-full -rotate-90"
+                                  aria-label="Commission settlement donut"
+                                >
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#f2f2f2"
+                                    strokeWidth="16"
+                                  />
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#111111"
+                                    strokeWidth="16"
+                                    strokeDasharray={`${paidShare * circ} ${circ}`}
+                                  />
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#e58e1a"
+                                    strokeWidth="16"
+                                    strokeDasharray={`${unpaidShare * circ} ${circ}`}
+                                    strokeDashoffset={-(paidShare * circ)}
+                                  />
+                                </svg>
+                                <div className="absolute text-center">
+                                  <p className="font-mono text-xs font-semibold text-[#111111]">
+                                    {Math.round(paidShare * 100)}%
+                                  </p>
+                                  <p className="text-[10px] text-[#6e6e6e]">
+                                    Paid
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="w-full space-y-2 text-xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="flex items-center gap-2 text-[#525252]">
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[#111111]" />
+                                    Paid Out
+                                  </span>
+                                  <span className="font-mono font-semibold text-[#111111]">
+                                    {formatMwk(paidAmt)}
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="flex items-center gap-2 text-[#525252]">
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[#e58e1a]" />
+                                    Owed Now
+                                  </span>
+                                  <span className="font-mono font-semibold text-[#111111]">
+                                    {formatMwk(totalUnpaidComm)}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
@@ -3016,44 +3280,188 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Booking Status Distribution Graph */}
-                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
-                      <h3 className="text-sm font-semibold text-[#111111]">
-                        Checkout Volume by Booking Status
-                      </h3>
-                      {(
-                        [
-                          "Confirmed",
-                          "Completed",
-                          "Pending (15m)",
-                          "Cancelled",
-                        ] as const
-                      ).map((status) => {
-                        const rows = bookings.filter(
-                          (b) => b.status === status
-                        );
-                        const pct = Math.round(
-                          (rows.length / Math.max(1, bookings.length)) * 100
-                        );
-                        return (
-                          <div key={status} className="space-y-1">
-                            <div className="flex justify-between text-xs">
-                              <span className="font-medium text-[#111111]">
-                                {status} ({rows.length})
-                              </span>
-                              <span className="font-mono text-[#6e6e6e]">
-                                {pct}%
-                              </span>
-                            </div>
-                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
-                              <div
-                                style={{ width: `${pct}%` }}
-                                className="h-full rounded-full bg-[#111111]"
-                              />
-                            </div>
+                    {/* Dual Graph: Payment Amount vs Gateway Fee Columns + Status Donut */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-7">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#111111]">
+                              Checkout Value vs Status ({reportPeriod})
+                            </h3>
+                            <p className="text-xs text-[#6e6e6e]">
+                              MWK volume and transaction distribution per
+                              booking status.
+                            </p>
                           </div>
-                        );
-                      })}
+                        </div>
+
+                        {(() => {
+                          const statuses = [
+                            { key: "Confirmed", color: "bg-[#111111]" },
+                            { key: "Completed", color: "bg-[#525252]" },
+                            { key: "Pending (15m)", color: "bg-[#e58e1a]" },
+                            { key: "Cancelled", color: "bg-[#b3b3b3]" },
+                          ] as const;
+                          const maxAmt = Math.max(
+                            1,
+                            ...statuses.map((st) =>
+                              bookings
+                                .filter((b) => b.status === st.key)
+                                .reduce((sum, b) => sum + b.amountMwk, 0)
+                            )
+                          );
+                          return (
+                            <div className="relative flex h-52 items-end justify-around gap-4 border-b border-[#ececec] px-2 pt-6 pb-2">
+                              <div className="pointer-events-none absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between">
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                                <div className="border-t border-dashed border-[#f0f0f0]" />
+                              </div>
+                              {statuses.map((st) => {
+                                const rows = bookings.filter(
+                                  (b) => b.status === st.key
+                                );
+                                const amt = rows.reduce(
+                                  (sum, b) => sum + b.amountMwk,
+                                  0
+                                );
+                                const pct = Math.max(
+                                  10,
+                                  Math.round((amt / maxAmt) * 100)
+                                );
+                                return (
+                                  <div
+                                    key={st.key}
+                                    className="relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
+                                  >
+                                    <span className="font-mono text-[10px] font-semibold text-[#111111] whitespace-nowrap">
+                                      {formatMwk(amt)}
+                                    </span>
+                                    <div className="flex h-32 w-10 items-end justify-center overflow-hidden rounded-t-lg bg-[#f5f5f5]">
+                                      <div
+                                        style={{ height: `${pct}%` }}
+                                        className={`w-full rounded-t-lg transition-all duration-500 ${st.color}`}
+                                      />
+                                    </div>
+                                    <span className="text-center text-[10px] font-medium text-[#525252]">
+                                      {st.key} ({rows.length})
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Checkout Status Share Donut */}
+                      <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-5">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            Checkout Status Share
+                          </h3>
+                          <p className="text-xs text-[#6e6e6e]">
+                            Confirmed vs pending &amp; refunded ratio.
+                          </p>
+                        </div>
+
+                        {(() => {
+                          const items = [
+                            { key: "Confirmed", color: "#111111" },
+                            { key: "Completed", color: "#525252" },
+                            { key: "Pending (15m)", color: "#e58e1a" },
+                            { key: "Cancelled", color: "#b3b3b3" },
+                          ];
+                          const circ = 2 * Math.PI * 42;
+                          const slices = items.reduce<
+                            {
+                              key: string;
+                              count: number;
+                              pct: number;
+                              dash: number;
+                              offset: number;
+                              color: string;
+                            }[]
+                          >((acc, it) => {
+                            const count = bookings.filter(
+                              (b) => b.status === it.key
+                            ).length;
+                            const share = count / Math.max(1, bookings.length);
+                            const dash = share * circ;
+                            const prevUsed = acc.reduce((s, x) => s + x.dash, 0);
+                            acc.push({
+                              key: it.key,
+                              count,
+                              pct: Math.round(share * 100),
+                              dash,
+                              offset: -prevUsed,
+                              color: it.color,
+                            });
+                            return acc;
+                          }, []);
+
+                          return (
+                            <div className="my-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                              <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 120 120"
+                                  className="h-full w-full -rotate-90"
+                                  aria-label="Booking status donut"
+                                >
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#f2f2f2"
+                                    strokeWidth="16"
+                                  />
+                                  {slices.map((sl) => (
+                                    <circle
+                                      key={sl.key}
+                                      cx="60"
+                                      cy="60"
+                                      r="42"
+                                      fill="transparent"
+                                      stroke={sl.color}
+                                      strokeWidth="16"
+                                      strokeDasharray={`${sl.dash} ${circ}`}
+                                      strokeDashoffset={sl.offset}
+                                    />
+                                  ))}
+                                </svg>
+                                <div className="absolute text-center">
+                                  <p className="font-mono text-xs font-semibold text-[#111111]">
+                                    {bookings.length}
+                                  </p>
+                                  <p className="text-[10px] text-[#6e6e6e]">
+                                    Refs
+                                  </p>
+                                </div>
+                              </div>
+                              <div className="w-full space-y-2 text-xs">
+                                {slices.map((sl) => (
+                                  <div
+                                    key={sl.key}
+                                    className="flex items-center justify-between"
+                                  >
+                                    <span className="flex items-center gap-2 text-[#525252]">
+                                      <span
+                                        style={{ backgroundColor: sl.color }}
+                                        className="h-2.5 w-2.5 rounded-full"
+                                      />
+                                      {sl.key}
+                                    </span>
+                                    <span className="font-mono font-semibold text-[#111111]">
+                                      {sl.count} ({sl.pct}%)
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
@@ -3151,49 +3559,179 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Points Brackets Visual Graph */}
-                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
-                      <h3 className="text-sm font-semibold text-[#111111]">
-                        Customer Points &amp; Retention Brackets
-                      </h3>
-                      {[
-                        {
-                          label: "Active Visitors (<30 days)",
-                          count: customers.filter((c) => c.inactiveDays < 30)
-                            .length,
-                        },
-                        {
-                          label: "30+ Days Inactive (Win-Back Target)",
-                          count: customers.filter((c) => c.inactiveDays >= 30)
-                            .length,
-                        },
-                        {
-                          label: "50-Pt Reward Ready",
-                          count: customers.filter((c) => c.points >= 50).length,
-                        },
-                      ].map((row) => {
-                        const pct = Math.round(
-                          (row.count / Math.max(1, customers.length)) * 100
-                        );
-                        return (
-                          <div key={row.label} className="space-y-1">
-                            <div className="flex justify-between text-xs">
-                              <span className="font-medium text-[#111111]">
-                                {row.label}
-                              </span>
-                              <span className="font-mono text-[#6e6e6e]">
-                                {row.count} ({pct}%)
-                              </span>
-                            </div>
-                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
-                              <div
-                                style={{ width: `${pct}%` }}
-                                className="h-full rounded-full bg-[#111111]"
-                              />
-                            </div>
+                    {/* Dual Graph: Per-Customer Points Column Chart + Retention Donut */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-7">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#111111]">
+                              Customer Points Balances vs 50-Pt Reward Threshold
+                            </h3>
+                            <p className="text-xs text-[#6e6e6e]">
+                              Amber columns show clients eligible for instant
+                              50% reward redemption.
+                            </p>
                           </div>
-                        );
-                      })}
+                        </div>
+
+                        {(() => {
+                          const maxPts = Math.max(
+                            60,
+                            ...filteredReportCustomers.map((c) => c.points)
+                          );
+                          return (
+                            <div className="overflow-x-auto pb-1">
+                              <div className="relative flex h-52 min-w-[420px] items-end justify-between gap-3 border-b border-[#ececec] px-2 pt-6 pb-2">
+                                {/* 50-pt threshold dashed guide */}
+                                <div
+                                  style={{
+                                    bottom: `${Math.round((50 / maxPts) * 128) + 28}px`,
+                                  }}
+                                  className="pointer-events-none absolute inset-x-0 border-t border-dashed border-[#e58e1a]"
+                                >
+                                  <span className="absolute -top-4 right-2 rounded bg-[#fff7ed] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-[#c7740a]">
+                                    50 pts reward
+                                  </span>
+                                </div>
+
+                                {filteredReportCustomers.map((c) => {
+                                  const pct = Math.max(
+                                    10,
+                                    Math.round((c.points / maxPts) * 100)
+                                  );
+                                  const ready = c.points >= 50;
+                                  return (
+                                    <div
+                                      key={c.id}
+                                      className="relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
+                                    >
+                                      <span className="font-mono text-[10px] font-semibold text-[#111111]">
+                                        {c.points}
+                                      </span>
+                                      <div className="flex h-32 w-full items-end justify-center">
+                                        <div
+                                          style={{ height: `${pct}%` }}
+                                          className={`w-8 rounded-t-lg transition-all duration-500 ${
+                                            ready
+                                              ? "bg-[#e58e1a]"
+                                              : "bg-[#111111]"
+                                          }`}
+                                        />
+                                      </div>
+                                      <span className="max-w-[68px] truncate text-center text-[10px] font-medium text-[#525252]">
+                                        {c.name.split(" ")[0]}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Retention & Activity Donut */}
+                      <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-5">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            Active vs 30d+ Inactive Split
+                          </h3>
+                          <p className="text-xs text-[#6e6e6e]">
+                            Win-back segment vs active visiting members.
+                          </p>
+                        </div>
+
+                        {(() => {
+                          const activeCnt = customers.filter(
+                            (c) => c.inactiveDays < 30
+                          ).length;
+                          const inactiveCnt = customers.filter(
+                            (c) => c.inactiveDays >= 30
+                          ).length;
+                          const circ = 2 * Math.PI * 42;
+                          const activeShare =
+                            activeCnt / Math.max(1, customers.length);
+                          const inactiveShare =
+                            inactiveCnt / Math.max(1, customers.length);
+
+                          return (
+                            <div className="my-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                              <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 120 120"
+                                  className="h-full w-full -rotate-90"
+                                  aria-label="Customer retention donut"
+                                >
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#f2f2f2"
+                                    strokeWidth="16"
+                                  />
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#111111"
+                                    strokeWidth="16"
+                                    strokeDasharray={`${activeShare * circ} ${circ}`}
+                                  />
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#e58e1a"
+                                    strokeWidth="16"
+                                    strokeDasharray={`${inactiveShare * circ} ${circ}`}
+                                    strokeDashoffset={-(activeShare * circ)}
+                                  />
+                                </svg>
+                                <div className="absolute text-center">
+                                  <p className="font-mono text-xs font-semibold text-[#111111]">
+                                    {Math.round(activeShare * 100)}%
+                                  </p>
+                                  <p className="text-[10px] text-[#6e6e6e]">
+                                    Active
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="w-full space-y-2 text-xs">
+                                <div className="flex items-center justify-between">
+                                  <span className="flex items-center gap-2 text-[#525252]">
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[#111111]" />
+                                    Active (&lt;30d)
+                                  </span>
+                                  <span className="font-mono font-semibold text-[#111111]">
+                                    {activeCnt} ({Math.round(activeShare * 100)}%)
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between">
+                                  <span className="flex items-center gap-2 text-[#525252]">
+                                    <span className="h-2.5 w-2.5 rounded-full bg-[#e58e1a]" />
+                                    30+ Days Inactive
+                                  </span>
+                                  <span className="font-mono font-semibold text-[#111111]">
+                                    {inactiveCnt} ({Math.round(inactiveShare * 100)}%)
+                                  </span>
+                                </div>
+                                <div className="flex items-center justify-between border-t border-[#f2f2f2] pt-2">
+                                  <span className="text-[#525252]">
+                                    50-Pt Reward Ready
+                                  </span>
+                                  <span className="font-mono font-semibold text-[#e58e1a]">
+                                    {rewardReadyCount} clients
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">

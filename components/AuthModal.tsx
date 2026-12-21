@@ -59,7 +59,7 @@ export function AuthModal() {
         {/* Left Side-View Image Panel (Desktop) */}
         <div className="relative hidden min-h-[540px] overflow-hidden bg-[#111111] md:col-span-5 md:block">
           <Image
-            src="/images/barber-portrait.jpg"
+            src="/images/barber-portrait.webp"
             alt="Master barber at Noir & Blade"
             fill
             sizes="400px"

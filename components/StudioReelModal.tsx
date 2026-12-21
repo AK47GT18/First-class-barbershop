@@ -20,7 +20,7 @@ export function StudioReelModal() {
       <div className="mono-card group relative overflow-hidden rounded-3xl bg-[#111111]">
         <div className="relative aspect-[16/9] min-h-[340px] w-full md:aspect-[21/9]">
           <Image
-            src="/images/timo/hero-bg.jpg"
+            src="/images/timo/hero-bg.webp"
             alt="Inside TIMO FIRST CLASS Barber Shop in Blantyre"
             fill
             sizes="(max-width: 1400px) 100vw, 1400px"
@@ -101,7 +101,7 @@ export function StudioReelModal() {
           <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-3">
             <div className="relative aspect-[4/3] overflow-hidden rounded-2xl md:col-span-2">
               <Image
-                src="/images/timo/shop-exterior-wide.jpg"
+                src="/images/timo/shop-exterior-wide.webp"
                 alt="TIMO FIRST CLASS Executive Barber Shop exterior in Blantyre"
                 fill
                 sizes="(max-width: 768px) 100vw, 600px"

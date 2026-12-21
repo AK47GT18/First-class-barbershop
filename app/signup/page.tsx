@@ -15,7 +15,7 @@ export default function SignUpPage() {
       {/* Left Side-View Image Panel (Desktop) */}
       <div className="relative hidden overflow-hidden bg-[#111111] lg:col-span-5 lg:block">
         <Image
-          src="/images/timo/hero-bg.jpg"
+          src="/images/timo/hero-bg.webp"
           alt="TIMO FIRST CLASS Barber Shop interior"
           fill
           priority
