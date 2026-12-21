@@ -12,6 +12,8 @@ import {
   BarChartIcon,
   CalendarIcon,
   CheckCircleIcon,
+  ClockIcon,
+  CloseIcon,
   CopyIcon,
   ScanIcon,
   ScissorsIcon,
@@ -19,6 +21,8 @@ import {
   UserPlusIcon,
   WalletIcon,
 } from "./PortalIcons";
+
+const CUT_RETENTION_DAYS = 30;
 
 type BarberTab =
   | "counter"
@@ -31,6 +35,17 @@ interface CustomerPastCut {
   title: string;
   service: string;
   date: string;
+  daysAgo: number;
+  image: string;
+}
+
+interface ChairCutHistoryEntry {
+  id: string;
+  customer: string;
+  title: string;
+  service: string;
+  amountMwk: number;
+  daysAgo: number;
   image: string;
 }
 
@@ -67,14 +82,23 @@ const KNOWN_CUSTOMERS: CheckedInCustomer[] = [
       {
         title: "High Taper & Razor Lineup",
         service: "VIP Cut",
-        date: "02 Dec 2026",
+        date: "19 days ago",
+        daysAgo: 19,
         image: "/images/timo/striped-high-fade.jpg",
       },
       {
         title: "Sharp Beard Lineup",
         service: "Cut and Wash",
-        date: "14 Nov 2026",
+        date: "26 days ago",
+        daysAgo: 26,
         image: "/images/timo/clean-beard-lineup.jpg",
+      },
+      {
+        title: "Expired Classic Trim",
+        service: "Basic Cut",
+        date: "37 days ago",
+        daysAgo: 37,
+        image: "/images/timo/afro-taper.jpg",
       },
     ],
   },
@@ -87,7 +111,8 @@ const KNOWN_CUSTOMERS: CheckedInCustomer[] = [
       {
         title: "Signature Wave Reshape",
         service: "VIP Cut",
-        date: "11 Dec 2026",
+        date: "10 days ago",
+        daysAgo: 10,
         image: "/images/timo/wave-transform.jpg",
       },
     ],
@@ -101,10 +126,59 @@ const KNOWN_CUSTOMERS: CheckedInCustomer[] = [
       {
         title: "Sponged Twist + Drop Fade",
         service: "VIP Cut",
-        date: "09 Dec 2026",
+        date: "12 days ago",
+        daysAgo: 12,
         image: "/images/timo/vip-twist.jpg",
       },
     ],
+  },
+];
+
+const BARBER_CHAIR_CUT_HISTORY: ChairCutHistoryEntry[] = [
+  {
+    id: "bh-1",
+    customer: "Chisomo Banda",
+    title: "High Taper & Razor Lineup",
+    service: "VIP Cut",
+    amountMwk: 5000,
+    daysAgo: 0,
+    image: "/images/timo/striped-high-fade.jpg",
+  },
+  {
+    id: "bh-2",
+    customer: "Thabo Mwale",
+    title: "Sponged Twist + Drop Fade",
+    service: "VIP Cut",
+    amountMwk: 5000,
+    daysAgo: 5,
+    image: "/images/timo/vip-twist.jpg",
+  },
+  {
+    id: "bh-3",
+    customer: "Yamikani Chirwa",
+    title: "Signature Wave Reshape",
+    service: "Cut and Wash",
+    amountMwk: 5000,
+    daysAgo: 14,
+    image: "/images/timo/wave-transform.jpg",
+  },
+  {
+    id: "bh-4",
+    customer: "Dalitso Kamanga",
+    title: "Sharp Beard Lineup",
+    service: "Basic Cut",
+    amountMwk: 3000,
+    daysAgo: 28,
+    image: "/images/timo/clean-beard-lineup.jpg",
+  },
+  {
+    id: "bh-5",
+    customer: "Pemphero Nkhoma",
+    title: "Low Skin Fade (Expired >30d)",
+    service: "VIP Cut",
+    amountMwk: 5000,
+    daysAgo: 35,
+    image: "/images/timo/afro-taper.jpg",
   },
 ];
 
@@ -159,7 +233,7 @@ const MY_TODAY_BOOKINGS = [
     time: "10:30",
     customer: "Chisomo Banda",
     service: "VIP Cut",
-    paid: "PayChangu Paid (MWK 5,000)",
+    paid: "Online Paid (MWK 5,000)",
     status: "Checked In",
   },
   {
@@ -167,7 +241,7 @@ const MY_TODAY_BOOKINGS = [
     time: "12:00",
     customer: "Yamikani Chirwa",
     service: "Cut and Wash",
-    paid: "PayChangu Paid (MWK 5,000)",
+    paid: "Online Paid (MWK 5,000)",
     status: "Upcoming",
   },
   {
@@ -175,7 +249,7 @@ const MY_TODAY_BOOKINGS = [
     time: "15:00",
     customer: "Pemphero Nkhoma",
     service: "Facial Treatment",
-    paid: "PayChangu Paid (MWK 10,000)",
+    paid: "Online Paid (MWK 10,000)",
     status: "Upcoming",
   },
 ];
@@ -234,9 +308,16 @@ export function BarberPortal() {
   const [copiedRef, setCopiedRef] = useState(false);
   const [showBarberCutsRef, setShowBarberCutsRef] = useState(true);
   const [analyticsRange, setAnalyticsRange] = useState<"7D" | "30D">("7D");
+  const [cutHistoryDrawerOpen, setCutHistoryDrawerOpen] = useState(false);
+  const [confirmSaleOpen, setConfirmSaleOpen] = useState(false);
   const signedBarber = MASTER_BARBERS[1];
   const barberReferralLink =
     "https://timofirstclass.com/signup?barber=kondwani-phiri";
+  const activeBarberCutHistory = BARBER_CHAIR_CUT_HISTORY.filter(
+    (c) => c.daysAgo <= CUT_RETENTION_DAYS
+  );
+  const expiredBarberCutCount =
+    BARBER_CHAIR_CUT_HISTORY.length - activeBarberCutHistory.length;
 
   const handleScanOrSearch = (codeOrPhone: string) => {
     const clean = codeOrPhone.trim().toLowerCase();
@@ -577,13 +658,15 @@ export function BarberPortal() {
                       </button>
                     </div>
 
-                    {activeCustomer.recentCuts.length > 0 && (
+                    {activeCustomer.recentCuts.filter((c) => c.daysAgo <= CUT_RETENTION_DAYS).length > 0 && (
                       <div>
                         <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#6e6e6e] uppercase">
-                          Customer&apos;s Previous Cuts
+                          Customer&apos;s Previous Cuts (Last 30 Days)
                         </p>
                         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                          {activeCustomer.recentCuts.map((cut) => (
+                          {activeCustomer.recentCuts
+                            .filter((c) => c.daysAgo <= CUT_RETENTION_DAYS)
+                            .map((cut) => (
                             <div
                               key={cut.title}
                               className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
@@ -823,7 +906,7 @@ export function BarberPortal() {
                     <button
                       type="button"
                       disabled={!activeCustomer || selectedItems.length === 0}
-                      onClick={handleConfirmSale}
+                      onClick={() => setConfirmSaleOpen(true)}
                       className="min-h-12 cursor-pointer rounded-xl bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-40"
                     >
                       Confirm Counter Sale
@@ -947,10 +1030,10 @@ export function BarberPortal() {
             <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-4">
               <div>
                 <h1 className="text-base font-semibold text-[#111111]">
-                  My Day&apos;s Bookings (Julian Kane Only)
+                  My Day&apos;s Bookings ({signedBarber.name})
                 </h1>
                 <p className="text-xs text-[#6e6e6e]">
-                  Confirmed PayChangu appointments assigned to your chair today.
+                  Confirmed online appointments assigned to your chair today.
                 </p>
               </div>
 
@@ -1103,7 +1186,7 @@ export function BarberPortal() {
                         Daily Gross Commission &amp; Cuts Graph
                       </h2>
                       <p className="text-xs text-[#6e6e6e]">
-                        Calculated from confirmed counter sales and PayChangu
+                        Calculated from confirmed counter sales and online
                         check-ins.
                       </p>
                     </div>
@@ -1220,7 +1303,7 @@ export function BarberPortal() {
                       </div>
                       <div className="rounded-2xl bg-[#fafafa] p-3">
                         <p className="text-[11px] text-[#6e6e6e]">
-                          PayChangu Arrivals
+                          Online Check-Ins
                         </p>
                         <p className="mt-0.5 font-mono text-base font-semibold text-[#111111]">
                           41
@@ -1265,39 +1348,57 @@ export function BarberPortal() {
                 </div>
 
                 <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 xl:col-span-7">
-                  <div className="mb-3 flex items-center justify-between">
-                    <h2 className="text-sm font-semibold text-[#111111]">
-                      My Cuts Portfolio ({signedBarber.name})
-                    </h2>
-                    <span className="font-mono text-[11px] text-[#6e6e6e]">
-                      Visible to clients when picking a barber
-                    </span>
+                  <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#111111]">
+                        30-Day Chair Cut History ({signedBarber.name})
+                      </h2>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        Cuts older than 30 days disappear automatically (
+                        {expiredBarberCutCount} archived &gt;30d).
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCutHistoryDrawerOpen(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e5e5e5] px-3 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+                    >
+                      <ClockIcon className="h-3.5 w-3.5" />
+                      <span>History Drawer ({activeBarberCutHistory.length})</span>
+                    </button>
                   </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-                    {signedBarber.cuts.map((cut) => (
-                      <div
-                        key={cut.title}
-                        className="overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
-                      >
-                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
-                          <Image
-                            src={cut.image}
-                            alt={cut.title}
-                            fill
-                            sizes="220px"
-                            className="object-cover object-[50%_28%]"
-                          />
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {activeBarberCutHistory.map((cut) => {
+                      const daysLeft = CUT_RETENTION_DAYS - cut.daysAgo;
+                      return (
+                        <div
+                          key={cut.id}
+                          className="flex items-center gap-3 overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-2.5"
+                        >
+                          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#f2f2f2]">
+                            <Image
+                              src={cut.image}
+                              alt={cut.title}
+                              fill
+                              sizes="64px"
+                              className="object-cover object-[50%_28%]"
+                            />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-xs font-semibold text-[#111111]">
+                              {cut.customer} · {cut.title}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10px] text-[#6e6e6e]">
+                              {cut.service} · MWK {cut.amountMwk.toLocaleString()}
+                            </p>
+                            <p className="mt-0.5 font-mono text-[10px] font-medium text-[#e58e1a]">
+                              {cut.daysAgo === 0 ? "Today" : `${cut.daysAgo}d ago`}{" "}
+                              · Clears in {daysLeft}d
+                            </p>
+                          </div>
                         </div>
-                        <div className="p-3">
-                          <p className="truncate text-xs font-semibold text-[#111111]">
-                            {cut.title}
-                          </p>
-                          <p className="mt-0.5 font-mono text-[11px] text-[#6e6e6e]">
-                            {cut.service} · {cut.price}
-                          </p>
-                        </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 </div>
               </div>
@@ -1362,6 +1463,121 @@ export function BarberPortal() {
           })}
         </div>
       </nav>
+
+      {/* Slide-Over Drawer: 30-Day Barber Cut History */}
+      {cutHistoryDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl">
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#111111]">
+                    30-Day Chair Cut History
+                  </h3>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Showing cuts from the last 30 days · {expiredBarberCutCount}{" "}
+                    expired (&gt;30d) hidden
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCutHistoryDrawerOpen(false)}
+                  aria-label="Close barber cut history drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {activeBarberCutHistory.map((cut) => (
+                  <div
+                    key={cut.id}
+                    className="flex items-center gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-3"
+                  >
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#f2f2f2]">
+                      <Image
+                        src={cut.image}
+                        alt={cut.title}
+                        fill
+                        sizes="64px"
+                        className="object-cover object-[50%_28%]"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="truncate font-semibold text-[#111111]">
+                        {cut.customer}
+                      </p>
+                      <p className="truncate text-[11px] text-[#525252]">
+                        {cut.title} ({cut.service})
+                      </p>
+                      <p className="mt-0.5 font-mono text-[10px] text-[#e58e1a]">
+                        {cut.daysAgo === 0 ? "Today" : `${cut.daysAgo} days ago`}{" "}
+                        · Auto-removes in {CUT_RETENTION_DAYS - cut.daysAgo}d
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-[#111111]">
+                      MWK {cut.amountMwk.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCutHistoryDrawerOpen(false)}
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white"
+            >
+              Done
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal: Confirm Counter Sale */}
+      {confirmSaleOpen && activeCustomer && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-2xl">
+            <h3 className="text-sm font-semibold text-[#111111]">
+              Confirm Counter Sale?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#6e6e6e]">
+              Record{" "}
+              <strong>
+                {selectedItems.map((s) => s.title).join(", ")}
+              </strong>{" "}
+              for {activeCustomer.name} at{" "}
+              <strong>MWK {finalTotal.toLocaleString()}</strong> ({payMethod})?
+              Credits +{pointsEarned} pts and +MWK{" "}
+              {commissionEarnedMwk.toLocaleString()} commission.
+            </p>
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmSaleOpen(false)}
+                className="cursor-pointer rounded-xl border border-[#e5e5e5] px-4 py-2 text-xs font-medium text-[#525252]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setConfirmSaleOpen(false);
+                  handleConfirmSale();
+                }}
+                className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white"
+              >
+                Confirm Sale
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

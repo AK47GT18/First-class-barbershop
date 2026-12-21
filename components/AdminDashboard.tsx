@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   INITIAL_AUDIT_LOG,
   INITIAL_BOOKINGS,
@@ -23,6 +24,27 @@ import {
   type AuditEntry,
   type BusinessRules,
 } from "@/lib/admin-data";
+import { SITE_INFO } from "@/lib/barbershop-data";
+import {
+  AlertTriangleIcon,
+  BarChartIcon,
+  BellIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  ClockIcon,
+  CloseIcon,
+  DownloadIcon,
+  FileTextIcon,
+  HomeIcon,
+  MenuIcon,
+  QrCodeIcon,
+  ScissorsIcon,
+  ShieldLockIcon,
+  SlidersIcon,
+  TagIcon,
+  UsersIcon,
+  WalletIcon,
+} from "./PortalIcons";
 
 type SectionId =
   | "dashboard"
@@ -32,17 +54,72 @@ type SectionId =
   | "services"
   | "promotions"
   | "finance"
+  | "reports"
   | "audit";
 
-const NAV_ITEMS: { id: SectionId; label: string; icon: string }[] = [
-  { id: "dashboard", label: "Overview", icon: "⌂" },
-  { id: "bookings", label: "Bookings", icon: "◷" },
-  { id: "customers", label: "Customers & QR", icon: "◎" },
-  { id: "staff", label: "Staff & 5%", icon: "◈" },
-  { id: "services", label: "Services & Rules", icon: "☰" },
-  { id: "promotions", label: "Promotions", icon: "✦" },
-  { id: "finance", label: "Expenses & Stock", icon: "▤" },
-  { id: "audit", label: "Audit Log", icon: "⛨" },
+type ReportId =
+  | "sales"
+  | "financial"
+  | "commission"
+  | "payments"
+  | "loyalty";
+
+interface ConfirmModalState {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  tone?: "default" | "warning";
+  onConfirm: () => void;
+}
+
+interface AlertModalState {
+  title: string;
+  description: string;
+  tone: "success" | "warning";
+}
+
+const NAV_ITEMS: { id: SectionId; label: string; icon: ReactNode }[] = [
+  { id: "dashboard", label: "Overview", icon: <HomeIcon className="h-4 w-4" /> },
+  {
+    id: "bookings",
+    label: "Bookings",
+    icon: <CalendarIcon className="h-4 w-4" />,
+  },
+  {
+    id: "customers",
+    label: "Customers & QR",
+    icon: <QrCodeIcon className="h-4 w-4" />,
+  },
+  {
+    id: "staff",
+    label: "Staff & 5%",
+    icon: <UsersIcon className="h-4 w-4" />,
+  },
+  {
+    id: "services",
+    label: "Services & Rules",
+    icon: <SlidersIcon className="h-4 w-4" />,
+  },
+  {
+    id: "promotions",
+    label: "Promotions & Reviews",
+    icon: <TagIcon className="h-4 w-4" />,
+  },
+  {
+    id: "finance",
+    label: "Expenses & Stock",
+    icon: <WalletIcon className="h-4 w-4" />,
+  },
+  {
+    id: "reports",
+    label: "Reports",
+    icon: <FileTextIcon className="h-4 w-4" />,
+  },
+  {
+    id: "audit",
+    label: "Audit Log",
+    icon: <ShieldLockIcon className="h-4 w-4" />,
+  },
 ];
 
 const ACTIVITY_BARS = [
@@ -66,37 +143,33 @@ const ACTIVITY_BARS = [
 
 const SCHEDULE_ROWS = [
   {
-    barber: "Marcus Vance",
-    meta: "4 chairs · 68%",
-    pill: "Noir Full Ritual · Chisomo B.",
-    time: "10:30 – 12:00",
+    barber: "Timo Banda",
+    meta: "VIP Chair · 68%",
+    pill: "VIP Cut · Chisomo B.",
     left: "26%",
     width: "34%",
-    initials: ["MV", "CB"],
+    initials: ["TB", "CB"],
   },
   {
-    barber: "Julian Kane",
-    meta: "3 chairs · 45%",
-    pill: "Executive Skin Fade",
-    time: "11:30 – 12:20",
+    barber: "Kondwani Phiri",
+    meta: "Fade Chair · 45%",
+    pill: "Cut and Wash · Yamikani C.",
     left: "36%",
     width: "30%",
-    initials: ["JK", "YC"],
+    initials: ["KP", "YC"],
   },
   {
-    barber: "Elias Moreau",
-    meta: "2 chairs · 20%",
-    pill: "Straight Razor Ritual",
-    time: "13:00 – 13:40",
+    barber: "Yamikani Chirwa",
+    meta: "Treatment · 20%",
+    pill: "Facial Treatment · Kondwani P.",
     left: "44%",
     width: "26%",
-    initials: ["EM", "KP"],
+    initials: ["YC", "KP"],
   },
   {
     barber: "Tadala Gondwe",
-    meta: "Walk-in Desk · 60%",
+    meta: "Front Desk · 60%",
     pill: "QR Card Issuance & Check-in",
-    time: "09:00 – 17:00",
     left: "60%",
     width: "32%",
     initials: ["TG", "PN"],
@@ -135,7 +208,26 @@ export function AdminDashboard() {
 
   const [bookingFilter, setBookingFilter] = useState<string>("All");
   const [feedbackFilter, setFeedbackFilter] = useState<number>(0);
+  const [reportPeriod, setReportPeriod] = useState<
+    "Dec 2026" | "Last 7 Days" | "Q4 2026"
+  >("Dec 2026");
+  const [activeReportTab, setActiveReportTab] = useState<ReportId>("sales");
+  const [reportCategoryFilter, setReportCategoryFilter] =
+    useState<string>("All");
+  const [reportSearch, setReportSearch] = useState<string>("");
 
+  // Modals & Drawers
+  const [confirmModal, setConfirmModal] = useState<ConfirmModalState | null>(
+    null
+  );
+  const [alertModal, setAlertModal] = useState<AlertModalState | null>(null);
+  const [selectedCustomer, setSelectedCustomer] =
+    useState<AdminCustomer | null>(null);
+  const [previewReport, setPreviewReport] = useState<ReportId | null>(null);
+  const [addStaffDrawerOpen, setAddStaffDrawerOpen] = useState(false);
+  const [alertsDrawerOpen, setAlertsDrawerOpen] = useState(false);
+
+  // Form states
   const [newServiceName, setNewServiceName] = useState("");
   const [newServicePrice, setNewServicePrice] = useState("");
   const [newExpenseCat, setNewExpenseCat] = useState("Supplies & Blades");
@@ -146,13 +238,17 @@ export function AdminDashboard() {
     "All Customers" | "Inactive 30+ Days"
   >("Inactive 30+ Days");
   const [newPromoDiscount, setNewPromoDiscount] = useState("20% OFF");
+  const [newStaffName, setNewStaffName] = useState("");
+  const [newStaffRole, setNewStaffRole] = useState<
+    "Barber" | "Manager" | "Administrator"
+  >("Barber");
 
   const appendAudit = (action: string, record: string) => {
     setAuditLog((prev) => [
       {
         id: `au-${Date.now()}`,
         timestamp: "Just now",
-        user: "Marcus Vance (Admin)",
+        user: "Timo Banda (Admin)",
         action,
         record,
       },
@@ -164,6 +260,10 @@ export function AdminDashboard() {
   const totalExpenses = expenses.reduce((acc, e) => acc + e.amountMwk, 0);
   const netMonthResult = totalMonthSales - totalExpenses;
   const totalVisits = services.reduce((acc, s) => acc + s.soldCount, 0);
+  const totalGatewayFees = bookings.reduce(
+    (acc, b) => acc + b.gatewayFeeMwk,
+    0
+  );
   const totalCommissionOwed = staff
     .filter((s) => !s.commissionPaid)
     .reduce(
@@ -174,28 +274,254 @@ export function AdminDashboard() {
   const lowStockCount = stock.filter(
     (item) => item.quantity <= item.reorderLevel
   ).length;
+  const inactiveCustomersCount = customers.filter(
+    (c) => c.inactiveDays >= 30
+  ).length;
 
-  const handleExportCsv = () => {
-    const rows = [
-      ["Staff", "Role", "Active", "Month Sales (MWK)", "5% Commission (MWK)", "Paid"],
-      ...staff.map((s) => [
-        s.name,
-        s.role,
-        s.active ? "Yes" : "No",
-        String(s.monthSalesMwk),
-        String(Math.round((s.monthSalesMwk * rules.commissionPercent) / 100)),
-        s.commissionPaid ? "Paid" : "Unpaid",
-      ]),
-    ];
-    const csv = rows.map((r) => r.join(",")).join("\n");
+  const periodScale =
+    reportPeriod === "Last 7 Days" ? 0.25 : reportPeriod === "Q4 2026" ? 2.8 : 1;
+  const rq = reportSearch.trim().toLowerCase();
+
+  const filteredReportServices = services.filter((s) => {
+    const matchCat =
+      reportCategoryFilter === "All" ||
+      (reportCategoryFilter === "Active Only" && s.active) ||
+      (reportCategoryFilter === "Off Only" && !s.active) ||
+      s.category === reportCategoryFilter;
+    const matchSearch =
+      !rq ||
+      s.name.toLowerCase().includes(rq) ||
+      s.category.toLowerCase().includes(rq);
+    return matchCat && matchSearch;
+  });
+
+  const filteredReportExpenses = expenses.filter((ex) => {
+    const matchCat =
+      reportCategoryFilter === "All" || ex.category === reportCategoryFilter;
+    const matchSearch =
+      !rq ||
+      ex.category.toLowerCase().includes(rq) ||
+      ex.note.toLowerCase().includes(rq);
+    return matchCat && matchSearch;
+  });
+
+  const filteredReportStaff = staff.filter((s) => {
+    const matchCat =
+      reportCategoryFilter === "All" ||
+      (reportCategoryFilter === "Active Only" && s.active) ||
+      (reportCategoryFilter === "Unpaid Only" && !s.commissionPaid) ||
+      (reportCategoryFilter === "Paid Only" && s.commissionPaid);
+    const matchSearch =
+      !rq ||
+      s.name.toLowerCase().includes(rq) ||
+      s.role.toLowerCase().includes(rq);
+    return matchCat && matchSearch;
+  });
+
+  const filteredReportBookings = bookings.filter((b) => {
+    const matchCat =
+      reportCategoryFilter === "All" || b.status === reportCategoryFilter;
+    const matchSearch =
+      !rq ||
+      b.customer.toLowerCase().includes(rq) ||
+      b.barber.toLowerCase().includes(rq) ||
+      b.service.toLowerCase().includes(rq) ||
+      b.paymentRef.toLowerCase().includes(rq);
+    return matchCat && matchSearch;
+  });
+
+  const filteredReportCustomers = customers.filter((c) => {
+    const matchCat =
+      reportCategoryFilter === "All" ||
+      (reportCategoryFilter === "30d+ Inactive" && c.inactiveDays >= 30) ||
+      (reportCategoryFilter === "Reward Ready (50+)" && c.points >= 50) ||
+      c.cardType === reportCategoryFilter;
+    const matchSearch =
+      !rq ||
+      c.name.toLowerCase().includes(rq) ||
+      c.code.toLowerCase().includes(rq) ||
+      (c.referringBarber?.toLowerCase().includes(rq) ?? false);
+    return matchCat && matchSearch;
+  });
+
+  const downloadCsvRows = (
+    filename: string,
+    header: string[],
+    rows: string[][]
+  ) => {
+    const csv = [header, ...rows].map((r) => r.join(",")).join("\n");
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `first-class-barbershop-${section}.csv`;
+    a.download = filename;
     a.click();
     URL.revokeObjectURL(url);
-    appendAudit("REPORT_EXPORTED", `Exported CSV for ${section} view`);
+  };
+
+  const requestExportReport = (reportId: ReportId, format: "CSV" | "PDF") => {
+    const titles: Record<ReportId, string> = {
+      sales: "Daily & Monthly Sales Report",
+      financial: "Income vs Expenses Financial Statement",
+      commission: "Barber 5% Commission Report",
+      payments: "Online Checkout & Gateway Fees Report",
+      loyalty: "Loyalty & Inactive Customers Report",
+    };
+
+    const rowCounts: Record<ReportId, number> = {
+      sales: filteredReportServices.length,
+      financial: filteredReportExpenses.length + 1,
+      commission: filteredReportStaff.length,
+      payments: filteredReportBookings.length,
+      loyalty: filteredReportCustomers.length,
+    };
+
+    setConfirmModal({
+      title: `Export Filtered ${format} Report`,
+      description: `Download "${titles[reportId]}" (${rowCounts[reportId]} filtered rows · Period: ${reportPeriod}${reportCategoryFilter !== "All" ? ` · Filter: ${reportCategoryFilter}` : ""})?`,
+      confirmLabel: `Download ${format}`,
+      onConfirm: () => {
+        const slugPeriod = reportPeriod.toLowerCase().replace(/\s+/g, "-");
+        if (reportId === "commission") {
+          downloadCsvRows(
+            `timo-commission-${slugPeriod}.csv`,
+            [
+              "Staff",
+              "Role",
+              "Active",
+              "Referred Clients",
+              "Period Sales (MWK)",
+              "Commission Rate (%)",
+              "Commission (MWK)",
+              "Paid",
+            ],
+            filteredReportStaff.map((s) => {
+              const sales = Math.round(s.monthSalesMwk * periodScale);
+              return [
+                s.name,
+                s.role,
+                s.active ? "Yes" : "No",
+                String(s.referredCustomers),
+                String(sales),
+                String(rules.commissionPercent),
+                String(Math.round((sales * rules.commissionPercent) / 100)),
+                s.commissionPaid ? "Paid" : "Unpaid",
+              ];
+            })
+          );
+        } else if (reportId === "financial") {
+          const scaledSales = Math.round(totalMonthSales * periodScale);
+          const scaledExpenses = filteredReportExpenses.reduce(
+            (sum, ex) => sum + Math.round(ex.amountMwk * periodScale),
+            0
+          );
+          downloadCsvRows(
+            `timo-financial-${slugPeriod}.csv`,
+            ["Type", "Category", "Note", "Date", "Amount (MWK)"],
+            [
+              [
+                "Income",
+                "Service Revenue",
+                "Recorded visits & online bookings",
+                reportPeriod,
+                String(scaledSales),
+              ],
+              ...filteredReportExpenses.map((ex) => [
+                "Expense",
+                ex.category,
+                ex.note,
+                ex.date,
+                `-${Math.round(ex.amountMwk * periodScale)}`,
+              ]),
+              [
+                "Summary",
+                "Net Result",
+                "Income Minus Filtered Expenses",
+                reportPeriod,
+                String(scaledSales - scaledExpenses),
+              ],
+            ]
+          );
+        } else if (reportId === "payments") {
+          downloadCsvRows(
+            `timo-online-payments-${slugPeriod}.csv`,
+            [
+              "Reference",
+              "Customer",
+              "Barber",
+              "Service",
+              "Amount (MWK)",
+              "Gateway Fee (MWK)",
+              "Status",
+            ],
+            filteredReportBookings.map((b) => [
+              b.paymentRef,
+              b.customer,
+              b.barber,
+              b.service,
+              String(b.amountMwk),
+              String(b.gatewayFeeMwk),
+              b.status,
+            ])
+          );
+        } else if (reportId === "loyalty") {
+          downloadCsvRows(
+            `timo-loyalty-customers-${slugPeriod}.csv`,
+            [
+              "Code",
+              "Customer",
+              "Card Type",
+              "Points",
+              "Visits",
+              "Inactive Days",
+              "Referring Barber",
+            ],
+            filteredReportCustomers.map((c) => [
+              c.code,
+              c.name,
+              c.cardType,
+              String(c.points),
+              String(c.visits),
+              String(c.inactiveDays),
+              c.referringBarber ?? "Direct",
+            ])
+          );
+        } else {
+          downloadCsvRows(
+            `timo-sales-${slugPeriod}.csv`,
+            [
+              "Service",
+              "Category",
+              "Status",
+              "Unit Price (MWK)",
+              "Sold Count",
+              "Revenue (MWK)",
+            ],
+            filteredReportServices.map((s) => {
+              const cnt = Math.max(1, Math.round(s.soldCount * periodScale));
+              return [
+                s.name,
+                s.category,
+                s.active ? "Active" : "Off",
+                String(s.priceMwk),
+                String(cnt),
+                String(s.priceMwk * cnt),
+              ];
+            })
+          );
+        }
+
+        appendAudit(
+          "REPORT_EXPORTED",
+          `Exported ${format}: ${titles[reportId]} (${rowCounts[reportId]} rows · ${reportPeriod})`
+        );
+        setAlertModal({
+          title: `${format} Report Ready`,
+          description: `Exported ${rowCounts[reportId]} filtered rows for "${titles[reportId]}" (${reportPeriod}) and recorded in the Audit Log.`,
+          tone: "success",
+        });
+      },
+    });
   };
 
   const toggleService = (id: string) => {
@@ -215,7 +541,15 @@ export function AdminDashboard() {
   const handleAddService = (e: FormEvent) => {
     e.preventDefault();
     const price = Number(newServicePrice);
-    if (!newServiceName.trim() || !price || price <= 0) return;
+    if (!newServiceName.trim() || !price || price <= 0) {
+      setAlertModal({
+        title: "Invalid Service Details",
+        description:
+          "Please provide both a valid service title and a price greater than 0 MWK.",
+        tone: "warning",
+      });
+      return;
+    }
     const item: AdminService = {
       id: `s-${Date.now()}`,
       name: newServiceName.trim(),
@@ -229,6 +563,11 @@ export function AdminDashboard() {
     appendAudit("SERVICE_ADDED", `${item.name} (${formatMwk(item.priceMwk)})`);
     setNewServiceName("");
     setNewServicePrice("");
+    setAlertModal({
+      title: "Service Added",
+      description: `${item.name} (${formatMwk(item.priceMwk)}) is now live on the Public Website and Barber Counter.`,
+      tone: "success",
+    });
   };
 
   const adjustCustomerPoints = (id: string, delta: number) => {
@@ -236,73 +575,174 @@ export function AdminDashboard() {
       prev.map((c) => {
         if (c.id !== id) return c;
         const nextPts = Math.max(0, c.points + delta);
+        const updated = { ...c, points: nextPts };
+        if (selectedCustomer?.id === id) setSelectedCustomer(updated);
         appendAudit(
           "POINTS_ADJUSTED",
-          `${c.name} (${c.code}): ${delta > 0 ? `+${delta}` : delta} pts → ${nextPts} pts`
+          `${c.name} (${c.code}): ${delta > 0 ? `+${delta}` : delta} pts -> ${nextPts} pts`
         );
-        return { ...c, points: nextPts };
+        return updated;
       })
     );
   };
 
-  const issueReplacementCard = (id: string) => {
-    const newCode = `FCB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
-    setCustomers((prev) =>
-      prev.map((c) => {
-        if (c.id !== id) return c;
+  const requestReplacementCard = (customer: AdminCustomer) => {
+    setConfirmModal({
+      title: "Issue Replacement QR Card",
+      description: `Issuing a replacement Physical Card for ${customer.name} will permanently deactivate current code ${customer.code} while preserving their ${customer.points} points.`,
+      confirmLabel: "Issue New Card",
+      tone: "warning",
+      onConfirm: () => {
+        const newCode = `FCB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+        setCustomers((prev) =>
+          prev.map((c) => {
+            if (c.id !== customer.id) return c;
+            const updated: AdminCustomer = {
+              ...c,
+              code: newCode,
+              cardType: "Physical Card",
+            };
+            if (selectedCustomer?.id === customer.id) {
+              setSelectedCustomer(updated);
+            }
+            return updated;
+          })
+        );
         appendAudit(
           "CARD_REPLACED",
-          `${c.name}: old code ${c.code} deactivated → ${newCode}`
+          `${customer.name}: old code ${customer.code} deactivated -> ${newCode}`
         );
-        return { ...c, code: newCode, cardType: "Physical Card" };
-      })
-    );
+        setAlertModal({
+          title: "Replacement Card Issued",
+          description: `Old code ${customer.code} is now disabled. Print new code ${newCode} for ${customer.name}.`,
+          tone: "success",
+        });
+      },
+    });
   };
 
-  const toggleStaffActive = (id: string) => {
-    setStaff((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
-        const next = !s.active;
+  const requestToggleStaffActive = (member: AdminStaff) => {
+    const next = !member.active;
+    setConfirmModal({
+      title: next ? "Reactivate Staff Account" : "Deactivate Staff Account",
+      description: next
+        ? `Allow ${member.name} (${member.role}) to sign in to the staff portal again?`
+        : `Block sign-in for ${member.name}? All past sales (${formatMwk(member.monthSalesMwk)}) and commission logs remain preserved (MGT-01).`,
+      confirmLabel: next ? "Reactivate" : "Deactivate",
+      tone: next ? "default" : "warning",
+      onConfirm: () => {
+        setStaff((prev) =>
+          prev.map((s) => (s.id === member.id ? { ...s, active: next } : s))
+        );
         appendAudit(
           "STAFF_STATUS_CHANGED",
-          `${s.name} ${next ? "reactivated" : "deactivated (history preserved)"}`
+          `${member.name} ${next ? "reactivated" : "deactivated (history preserved)"}`
         );
-        return { ...s, active: next };
-      })
-    );
+      },
+    });
   };
 
-  const markCommissionPaid = (id: string) => {
-    setStaff((prev) =>
-      prev.map((s) => {
-        if (s.id !== id) return s;
+  const requestMarkCommissionPaid = (member: AdminStaff) => {
+    const comm = Math.round(
+      (member.monthSalesMwk * rules.commissionPercent) / 100
+    );
+    setConfirmModal({
+      title: "Confirm Commission Settlement",
+      description: `Mark ${formatMwk(comm)} (${rules.commissionPercent}% referral commission) as paid to ${member.name}?`,
+      confirmLabel: "Mark as Paid",
+      onConfirm: () => {
+        setStaff((prev) =>
+          prev.map((s) =>
+            s.id === member.id ? { ...s, commissionPaid: true } : s
+          )
+        );
         appendAudit(
           "COMMISSION_PAID",
-          `Marked ${s.name}'s ${rules.commissionPercent}% commission as paid`
+          `Marked ${member.name}'s ${rules.commissionPercent}% commission (${formatMwk(comm)}) as paid`
         );
-        return { ...s, commissionPaid: true };
-      })
-    );
+        setAlertModal({
+          title: "Commission Marked Paid",
+          description: `${member.name}'s settlement of ${formatMwk(comm)} is recorded in the immutable Audit Log.`,
+          tone: "success",
+        });
+      },
+    });
   };
 
-  const updateBookingStatus = (id: string, status: AdminBooking["status"]) => {
+  const handleAddStaff = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newStaffName.trim()) {
+      setAlertModal({
+        title: "Staff Name Required",
+        description: "Enter a full name for the new staff account.",
+        tone: "warning",
+      });
+      return;
+    }
+    const created: AdminStaff = {
+      id: `st-${Date.now()}`,
+      name: newStaffName.trim(),
+      role: newStaffRole,
+      active: true,
+      referredCustomers: 0,
+      todaySalesMwk: 0,
+      monthSalesMwk: 0,
+      commissionPaid: true,
+    };
+    setStaff((prev) => [created, ...prev]);
+    appendAudit("STAFF_CREATED", `${created.name} added as ${created.role}`);
+    setNewStaffName("");
+    setAddStaffDrawerOpen(false);
+    setAlertModal({
+      title: "Staff Account Created",
+      description: `${created.name} (${created.role}) can now sign in with a unique referral link and QR code.`,
+      tone: "success",
+    });
+  };
+
+  const requestBookingStatus = (
+    booking: AdminBooking,
+    status: AdminBooking["status"]
+  ) => {
+    if (status === "No-Show" || status === "Cancelled") {
+      setConfirmModal({
+        title: `Mark Booking as ${status}`,
+        description: `Update ${booking.customer}'s slot (${booking.slot}) to "${status}"? Online payment reference ${booking.paymentRef} will update accordingly.`,
+        confirmLabel: `Confirm ${status}`,
+        tone: "warning",
+        onConfirm: () => {
+          setBookings((prev) =>
+            prev.map((b) => (b.id === booking.id ? { ...b, status } : b))
+          );
+          appendAudit(
+            "BOOKING_UPDATED",
+            `${booking.id.toUpperCase()} (${booking.customer}) -> ${status}`
+          );
+        },
+      });
+      return;
+    }
     setBookings((prev) =>
-      prev.map((b) => {
-        if (b.id !== id) return b;
-        appendAudit(
-          "BOOKING_UPDATED",
-          `${b.id.toUpperCase()} (${b.customer}) → ${status}`
-        );
-        return { ...b, status };
-      })
+      prev.map((b) => (b.id === booking.id ? { ...b, status } : b))
+    );
+    appendAudit(
+      "BOOKING_UPDATED",
+      `${booking.id.toUpperCase()} (${booking.customer}) -> ${status}`
     );
   };
 
   const handleAddExpense = (e: FormEvent) => {
     e.preventDefault();
     const amt = Number(newExpenseAmount);
-    if (!newExpenseNote.trim() || !amt || amt <= 0) return;
+    if (!newExpenseNote.trim() || !amt || amt <= 0) {
+      setAlertModal({
+        title: "Missing Expense Information",
+        description:
+          "Please enter a valid positive MWK amount and an expense note before recording.",
+        tone: "warning",
+      });
+      return;
+    }
     const exp: AdminExpense = {
       id: `ex-${Date.now()}`,
       category: newExpenseCat,
@@ -314,6 +754,11 @@ export function AdminDashboard() {
     appendAudit("EXPENSE_RECORDED", `${exp.category}: ${formatMwk(exp.amountMwk)}`);
     setNewExpenseNote("");
     setNewExpenseAmount("");
+    setAlertModal({
+      title: "Expense Recorded",
+      description: `${exp.category} (${formatMwk(exp.amountMwk)}) has been subtracted from this month's net statement.`,
+      tone: "success",
+    });
   };
 
   const adjustStock = (id: string, delta: number) => {
@@ -323,7 +768,7 @@ export function AdminDashboard() {
         const nextQty = Math.max(0, item.quantity + delta);
         appendAudit(
           "STOCK_ADJUSTED",
-          `${item.name}: ${item.quantity} → ${nextQty} ${item.unit}`
+          `${item.name}: ${item.quantity} -> ${nextQty} ${item.unit}`
         );
         return { ...item, quantity: nextQty };
       })
@@ -332,22 +777,63 @@ export function AdminDashboard() {
 
   const handleAddPromo = (e: FormEvent) => {
     e.preventDefault();
-    if (!newPromoTitle.trim()) return;
-    const promo: AdminPromotion = {
-      id: `pr-${Date.now()}`,
-      title: newPromoTitle.trim(),
-      audience: newPromoAudience,
-      channel: "Portal & Email",
-      discount: newPromoDiscount.trim() || "Special Offer",
-      dates: "Active Now",
-      active: true,
-    };
-    setPromotions((prev) => [promo, ...prev]);
-    appendAudit(
-      "PROMOTION_PUBLISHED",
-      `"${promo.title}" sent via Portal & Email to ${promo.audience}`
-    );
-    setNewPromoTitle("");
+    if (!newPromoTitle.trim()) {
+      setAlertModal({
+        title: "Promotion Title Required",
+        description: "Enter a clear campaign title before publishing.",
+        tone: "warning",
+      });
+      return;
+    }
+    const title = newPromoTitle.trim();
+    const discount = newPromoDiscount.trim() || "Special Offer";
+    setConfirmModal({
+      title: "Publish Promotion",
+      description: `Send "${title}" (${discount}) to "${newPromoAudience}" via Customer Portal & Email only? Phone numbers are never used for SMS marketing (BR-08).`,
+      confirmLabel: "Publish Offer",
+      onConfirm: () => {
+        const promo: AdminPromotion = {
+          id: `pr-${Date.now()}`,
+          title,
+          audience: newPromoAudience,
+          channel: "Portal & Email",
+          discount,
+          dates: "Active Now",
+          active: true,
+        };
+        setPromotions((prev) => [promo, ...prev]);
+        appendAudit(
+          "PROMOTION_PUBLISHED",
+          `"${promo.title}" sent via Portal & Email to ${promo.audience}`
+        );
+        setNewPromoTitle("");
+        setAlertModal({
+          title: "Promotion Published",
+          description: `"${promo.title}" is now visible in targeted Customer Portals and on the Public Website.`,
+          tone: "success",
+        });
+      },
+    });
+  };
+
+  const requestSaveRules = () => {
+    setConfirmModal({
+      title: "Save Business Rules Settings",
+      description: `Apply ${rules.mwkPerPoint.toLocaleString()} MWK/point and ${rules.commissionPercent}% commission to all future transactions? Past records remain unchanged (CFG-04).`,
+      confirmLabel: "Apply New Rules",
+      onConfirm: () => {
+        appendAudit(
+          "RULES_UPDATED",
+          `Updated rules: ${rules.mwkPerPoint} MWK/pt, ${rules.commissionPercent}% commission`
+        );
+        setAlertModal({
+          title: "Rules Settings Saved",
+          description:
+            "Updated loyalty and commission rules are active immediately for future check-ins and bookings.",
+          tone: "success",
+        });
+      },
+    });
   };
 
   const q = searchQuery.trim().toLowerCase();
@@ -363,22 +849,29 @@ export function AdminDashboard() {
         />
       )}
 
-      {/* Left Sidebar (1-to-1 Tasker clean light panel) */}
+      {/* Left Sidebar (Tasker clean light panel + TIMO Logo + Unique SVG Icons) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-60 shrink-0 flex-col justify-between border-r border-[#eaeaea] bg-[#f7f7f7] p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:h-[100svh] lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-[#eaeaea] bg-[#f7f7f7] p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:h-[100svh] lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
         <div className="flex flex-col gap-5 overflow-y-auto">
-          {/* Logo */}
+          {/* Logo Header */}
           <div className="flex items-center justify-between px-1 pt-1">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#111111] text-xs font-bold text-white">
-                FC
-              </span>
-              <span className="text-sm font-semibold tracking-tight text-[#111111]">
-                First Class
-              </span>
+              <Image
+                src={SITE_INFO.logo}
+                alt="TIMO FIRST CLASS Logo"
+                width={32}
+                height={32}
+                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
+              />
+              <div>
+                <p className="text-xs font-semibold tracking-tight text-[#111111]">
+                  TIMO FIRST CLASS
+                </p>
+                <p className="text-[10px] text-[#6e6e6e]">Admin Control</p>
+              </div>
             </div>
             <button
               type="button"
@@ -386,11 +879,11 @@ export function AdminDashboard() {
               className="rounded-lg p-1 text-[#6e6e6e] hover:text-[#111111] lg:hidden"
               aria-label="Close sidebar"
             >
-              ✕
+              <CloseIcon className="h-4 w-4" />
             </button>
           </div>
 
-          {/* Nav Links */}
+          {/* Nav Links — Unique SVG Icon Per Item */}
           <nav aria-label="Admin sections" className="space-y-1">
             {NAV_ITEMS.map((item) => {
               const active = section === item.id;
@@ -409,13 +902,17 @@ export function AdminDashboard() {
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <span className="w-4 text-center text-xs opacity-80">
+                    <span
+                      className={`shrink-0 ${
+                        active ? "text-[#111111]" : "text-[#737373]"
+                      }`}
+                    >
                       {item.icon}
                     </span>
                     {item.label}
                   </span>
                   {item.id === "finance" && lowStockCount > 0 && (
-                    <span className="rounded-full bg-[#111111] px-1.5 py-0.5 text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-[#111111] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                       {lowStockCount}
                     </span>
                   )}
@@ -425,11 +922,11 @@ export function AdminDashboard() {
           </nav>
         </div>
 
-        {/* Bottom Card + User Profile (1-to-1 Tasker) */}
+        {/* Bottom Card + User Profile */}
         <div className="space-y-3 pt-4">
           <div className="rounded-2xl border border-[#e5e5e5] bg-white p-3.5 text-center shadow-2xs">
             <p className="text-xs font-semibold text-[#111111]">
-              PayChangu Live
+              Online Checkout Live
             </p>
             <p className="mt-1 text-[11px] leading-snug text-[#6e6e6e]">
               1,000 MWK = 1 Point · 5% referral active
@@ -459,11 +956,11 @@ export function AdminDashboard() {
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-white">
-                MV
+                TB
               </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[#111111]">
-                  Marcus Vance
+                  Timo Banda
                 </p>
                 <p className="truncate text-[10px] text-[#6e6e6e]">
                   Shop Admin
@@ -483,12 +980,21 @@ export function AdminDashboard() {
               type="button"
               onClick={() => setSidebarOpen(true)}
               aria-label="Open menu"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] text-[#111111] lg:hidden"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-[#e5e5e5] bg-[#f7f7f7] text-[#111111] lg:hidden"
             >
-              ☰
+              <MenuIcon className="h-4 w-4" />
             </button>
+            <div className="flex items-center gap-2 lg:hidden">
+              <Image
+                src={SITE_INFO.logo}
+                alt="TIMO FIRST CLASS Logo"
+                width={26}
+                height={26}
+                className="h-6 w-6 rounded-full object-cover"
+              />
+            </div>
             <p className="text-xs text-[#8c8c8c]">
-              Workspace <span className="mx-1">/</span> First Class{" "}
+              Workspace <span className="mx-1">/</span> TIMO First Class{" "}
               <span className="mx-1">/</span>{" "}
               <span className="font-medium text-[#111111]">{currentLabel}</span>
             </p>
@@ -507,15 +1013,17 @@ export function AdminDashboard() {
             </div>
             <button
               type="button"
-              onClick={() => setSection("audit")}
-              aria-label="Audit notifications"
-              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e5e5e5] bg-white text-xs text-[#111111] hover:bg-[#f7f7f7]"
+              onClick={() => setAlertsDrawerOpen(true)}
+              aria-label="Open notifications drawer"
+              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e5e5e5] bg-white text-[#111111] hover:bg-[#f7f7f7]"
             >
-              🔔
-              <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
+              <BellIcon className="h-4 w-4" />
+              {(lowStockCount > 0 || inactiveCustomersCount > 0) && (
+                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
+              )}
             </button>
             <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-white">
-              MV
+              TB
             </span>
           </div>
         </header>
@@ -537,7 +1045,7 @@ export function AdminDashboard() {
           {/* Greeting + Date + Primary Black Button */}
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs text-[#6e6e6e]">Good morning, Marcus</p>
+              <p className="text-xs text-[#6e6e6e]">Good afternoon, Timo</p>
               <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[#111111] md:text-[28px]">
                 {section === "dashboard"
                   ? "Here’s your shop overview"
@@ -549,51 +1057,58 @@ export function AdminDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="rounded-xl border border-[#e5e5e5] bg-white px-3.5 py-2 text-xs font-medium text-[#111111]">
-                Dec 1 – Dec 20, 2026
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white px-3.5 py-2 text-xs font-medium text-[#111111]">
+                <ClockIcon className="h-3.5 w-3.5 text-[#6e6e6e]" />
+                <span>{reportPeriod}</span>
               </span>
               <button
                 type="button"
-                onClick={handleExportCsv}
-                className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626]"
+                onClick={() =>
+                  requestExportReport(
+                    section === "reports" ? activeReportTab : "sales",
+                    "CSV"
+                  )
+                }
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626]"
               >
-                + Export Report
+                <DownloadIcon className="h-3.5 w-3.5" />
+                <span>Export Report</span>
               </button>
             </div>
           </div>
 
-          {/* ================= 1. DASHBOARD OVERVIEW (1-to-1 Tasker) ================= */}
+          {/* ================= 1. DASHBOARD OVERVIEW ================= */}
           {section === "dashboard" && (
             <>
-              {/* Row 1: 4 Monochrome KPI Cards with Mini Tick Bars */}
+              {/* Row 1: 4 Monochrome KPI Cards */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 {[
                   {
                     label: "Total Revenue",
                     value: formatMwk(totalMonthSales),
-                    trend: "↑ 32%",
+                    trend: "+32%",
                     sub: "vs last month",
                     bars: [12, 16, 10, 18, 14, 22, 18, 24, 20, 26, 22, 28],
                   },
                   {
                     label: "Total Visits",
                     value: totalVisits.toLocaleString(),
-                    trend: "↑ 24%",
+                    trend: "+24%",
                     sub: "vs last month",
                     bars: [10, 14, 18, 12, 20, 16, 22, 18, 24, 20, 26, 22],
                   },
                   {
                     label: "Paid Bookings",
                     value: `${bookings.filter((b) => b.status === "Confirmed" || b.status === "Completed").length}`,
-                    trend: "↑ 8%",
-                    sub: "vs last month",
+                    trend: "+8%",
+                    sub: "online checkout",
                     bars: [14, 12, 16, 18, 14, 16, 20, 18, 22, 16, 20, 24],
                   },
                   {
                     label: "Commission Owed",
                     value: formatMwk(totalCommissionOwed),
-                    trend: "↓ 5%",
-                    sub: "5% referral rate",
+                    trend: "5% rate",
+                    sub: "referral commission",
                     bars: [22, 18, 20, 16, 18, 14, 16, 12, 14, 10, 12, 10],
                   },
                 ].map((kpi) => (
@@ -605,8 +1120,8 @@ export function AdminDashboard() {
                       <span className="text-xs font-medium text-[#525252]">
                         {kpi.label}
                       </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#e5e5e5] text-[10px] text-[#111111]">
-                        ✓
+                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#e5e5e5] text-[#111111]">
+                        <CheckCircleIcon className="h-3.5 w-3.5" />
                       </span>
                     </div>
 
@@ -623,7 +1138,6 @@ export function AdminDashboard() {
                         </p>
                       </div>
 
-                      {/* Mini vertical barcode sparkline */}
                       <div
                         aria-hidden="true"
                         className="flex h-7 items-end gap-[2.5px]"
@@ -643,7 +1157,7 @@ export function AdminDashboard() {
                 ))}
               </div>
 
-              {/* Row 2: Shop Activity (Bar + Line Combo) & Visits by Status (Donut) */}
+              {/* Row 2: Shop Activity & Visits by Status */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-8">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -667,16 +1181,14 @@ export function AdminDashboard() {
                     </div>
                   </div>
 
-                  {/* Bar + Line Combo Visual */}
                   <div className="relative flex h-52 items-end justify-between gap-1.5 pt-8 sm:gap-2.5">
-                    {/* Floating Callout Tooltip */}
                     <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-[#e5e5e5] bg-white px-3 py-2 text-[11px] shadow-sm">
                       <p className="font-semibold text-[#111111]">
                         Dec 17, 2026
                       </p>
                       <p className="text-[#525252]">
-                        ● Completed <strong className="text-[#111111]">28</strong>{" "}
-                        · ○ Booked <strong className="text-[#111111]">18</strong>
+                        Completed <strong className="text-[#111111]">28</strong> ·
+                        Booked <strong className="text-[#111111]">18</strong>
                       </p>
                     </div>
 
@@ -703,7 +1215,7 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* Donut Chart: Visits by Status */}
+                {/* Donut Chart */}
                 <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-4">
                   <div>
                     <h2 className="text-sm font-semibold text-[#111111]">
@@ -769,17 +1281,39 @@ export function AdminDashboard() {
 
                     <div className="w-full space-y-2 text-xs">
                       {[
-                        { label: "Confirmed", count: 18, pct: "37%", dot: "bg-[#111111]" },
-                        { label: "In Chair", count: 14, pct: "29%", dot: "bg-[#6e6e6e]" },
-                        { label: "Completed", count: 8, pct: "17%", dot: "bg-[#a3a3a3]" },
-                        { label: "Pending", count: 8, pct: "17%", dot: "bg-[#e5e5e5]" },
+                        {
+                          label: "Confirmed",
+                          count: 18,
+                          pct: "37%",
+                          dot: "bg-[#111111]",
+                        },
+                        {
+                          label: "In Chair",
+                          count: 14,
+                          pct: "29%",
+                          dot: "bg-[#6e6e6e]",
+                        },
+                        {
+                          label: "Completed",
+                          count: 8,
+                          pct: "17%",
+                          dot: "bg-[#a3a3a3]",
+                        },
+                        {
+                          label: "Pending",
+                          count: 8,
+                          pct: "17%",
+                          dot: "bg-[#e5e5e5]",
+                        },
                       ].map((row) => (
                         <div
                           key={row.label}
                           className="flex items-center justify-between"
                         >
                           <span className="flex items-center gap-2 text-[#525252]">
-                            <span className={`h-2 w-2 rounded-full ${row.dot}`} />
+                            <span
+                              className={`h-2 w-2 rounded-full ${row.dot}`}
+                            />
                             {row.label}
                           </span>
                           <span className="font-mono text-[#111111]">
@@ -793,9 +1327,8 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Row 3: Barber Chair Timeline + Upcoming Bookings & Recent Activity */}
+              {/* Row 3: Barber Chair Timeline + Right Stack */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-                {/* Chair Timeline (Scrollable on small screens) */}
                 <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-8">
                   <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                     <div>
@@ -803,7 +1336,7 @@ export function AdminDashboard() {
                         Barber Chair Timeline
                       </h2>
                       <p className="text-xs text-[#6e6e6e]">
-                        Track active chairs, walk-ins, and PayChangu slots.
+                        Track active chairs, walk-ins, and online paid slots.
                       </p>
                     </div>
                     <button
@@ -870,7 +1403,6 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* Right Stack: Upcoming Bookings + Recent Audit Activity */}
                 <div className="flex flex-col gap-4 lg:col-span-4">
                   <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
                     <div className="mb-3 flex items-center justify-between">
@@ -946,7 +1478,7 @@ export function AdminDashboard() {
             </>
           )}
 
-          {/* ================= 2. BOOKINGS & PAYCHANGU ================= */}
+          {/* ================= 2. BOOKINGS & ONLINE PAYMENTS ================= */}
           {section === "bookings" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -973,7 +1505,7 @@ export function AdminDashboard() {
                   ))}
                 </div>
                 <p className="text-xs text-[#6e6e6e]">
-                  PayChangu verified · Free cancel up to{" "}
+                  Online checkout verified · Free cancel up to{" "}
                   {rules.freeCancelHours}h before slot
                 </p>
               </div>
@@ -987,7 +1519,7 @@ export function AdminDashboard() {
                       <th className="py-3 font-medium">Service</th>
                       <th className="py-3 font-medium">Slot</th>
                       <th className="py-3 font-medium">Amount</th>
-                      <th className="py-3 font-medium">PayChangu Ref (Fee)</th>
+                      <th className="py-3 font-medium">Payment Ref (Fee)</th>
                       <th className="py-3 font-medium">Status</th>
                       <th className="py-3 font-medium">Actions</th>
                     </tr>
@@ -1000,7 +1532,7 @@ export function AdminDashboard() {
                             b.status === bookingFilter) &&
                           (!q ||
                             b.customer.toLowerCase().includes(q) ||
-                            b.paychanguRef.toLowerCase().includes(q))
+                            b.paymentRef.toLowerCase().includes(q))
                       )
                       .map((b) => (
                         <tr key={b.id} className="hover:bg-[#fafafa]">
@@ -1021,7 +1553,7 @@ export function AdminDashboard() {
                             {formatMwk(b.amountMwk)}
                           </td>
                           <td className="py-3.5 font-mono text-[#6e6e6e]">
-                            {b.paychanguRef} ({formatMwk(b.paychanguFeeMwk)})
+                            {b.paymentRef} ({formatMwk(b.gatewayFeeMwk)})
                           </td>
                           <td className="py-3.5">
                             <span
@@ -1040,7 +1572,7 @@ export function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  updateBookingStatus(b.id, "Completed")
+                                  requestBookingStatus(b, "Completed")
                                 }
                                 className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#111111] hover:text-white"
                               >
@@ -1049,7 +1581,7 @@ export function AdminDashboard() {
                               <button
                                 type="button"
                                 onClick={() =>
-                                  updateBookingStatus(b.id, "No-Show")
+                                  requestBookingStatus(b, "No-Show")
                                 }
                                 className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#111111] hover:text-white"
                               >
@@ -1073,7 +1605,8 @@ export function AdminDashboard() {
                   Registered Customers &amp; Physical QR Cards
                 </h2>
                 <p className="text-xs text-[#6e6e6e]">
-                  One phone number per account · 12-month inactivity expiry
+                  Click any customer to open the detail drawer for adjustments or
+                  card replacement.
                 </p>
               </div>
 
@@ -1105,7 +1638,11 @@ export function AdminDashboard() {
                             {c.code}
                           </td>
                           <td className="py-3.5">
-                            <div className="flex items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedCustomer(c)}
+                              className="flex cursor-pointer items-center gap-2.5 text-left hover:underline"
+                            >
                               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
                                 {getInitials(c.name)}
                               </span>
@@ -1119,7 +1656,7 @@ export function AdminDashboard() {
                                   </p>
                                 )}
                               </div>
-                            </div>
+                            </button>
                           </td>
                           <td className="py-3.5 font-mono text-[#525252]">
                             {c.phone}
@@ -1142,21 +1679,14 @@ export function AdminDashboard() {
                             <div className="flex flex-wrap gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => adjustCustomerPoints(c.id, 5)}
+                                onClick={() => setSelectedCustomer(c)}
                                 className="cursor-pointer rounded-lg bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#262626]"
                               >
-                                +5 pts
+                                Inspect
                               </button>
                               <button
                                 type="button"
-                                onClick={() => adjustCustomerPoints(c.id, -50)}
-                                className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#f2f2f2]"
-                              >
-                                Redeem 50
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => issueReplacementCard(c.id)}
+                                onClick={() => requestReplacementCard(c)}
                                 className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#f2f2f2]"
                               >
                                 Replace Card
@@ -1174,15 +1704,24 @@ export function AdminDashboard() {
           {/* ================= 4. STAFF & COMMISSION ================= */}
           {section === "staff" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
-              <div>
-                <h2 className="text-sm font-semibold text-[#111111]">
-                  Barbers, Staff Accounts &amp; {rules.commissionPercent}%
-                  Referral Commission
-                </h2>
-                <p className="text-xs text-[#6e6e6e]">
-                  Deactivating staff blocks sign-in while preserving all sales
-                  and commission history.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Barbers, Staff Accounts &amp; {rules.commissionPercent}%
+                    Referral Commission
+                  </h2>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Deactivating staff blocks sign-in while preserving all sales
+                    and commission history.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddStaffDrawerOpen(true)}
+                  className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white hover:bg-[#262626]"
+                >
+                  + Add Staff Account
+                </button>
               </div>
 
               <div className="overflow-x-auto">
@@ -1241,14 +1780,14 @@ export function AdminDashboard() {
                               <button
                                 type="button"
                                 disabled={s.commissionPaid}
-                                onClick={() => markCommissionPaid(s.id)}
+                                onClick={() => requestMarkCommissionPaid(s)}
                                 className="cursor-pointer rounded-lg bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
                               >
-                                {s.commissionPaid ? "Paid ✓" : "Mark Paid"}
+                                {s.commissionPaid ? "Paid" : "Mark Paid"}
                               </button>
                               <button
                                 type="button"
-                                onClick={() => toggleStaffActive(s.id)}
+                                onClick={() => requestToggleStaffActive(s)}
                                 className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#f2f2f2]"
                               >
                                 {s.active ? "Deactivate" : "Activate"}
@@ -1385,12 +1924,7 @@ export function AdminDashboard() {
 
                 <button
                   type="button"
-                  onClick={() =>
-                    appendAudit(
-                      "RULES_UPDATED",
-                      `Updated rules: ${rules.mwkPerPoint} MWK/pt, ${rules.commissionPercent}% commission`
-                    )
-                  }
+                  onClick={requestSaveRules}
                   className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-medium text-white hover:bg-[#262626]"
                 >
                   Save Rules Settings
@@ -1399,7 +1933,7 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 6. PROMOTIONS & FEEDBACK ================= */}
+          {/* ================= 6. PROMOTIONS & PRIVATE FEEDBACK ================= */}
           {section === "promotions" && (
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
               <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
@@ -1479,7 +2013,7 @@ export function AdminDashboard() {
               <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
                 <div className="flex items-center justify-between">
                   <h2 className="text-sm font-semibold text-[#111111]">
-                    Customer Feedback (+{rules.feedbackPoints} pts per visit)
+                    Admin-Only Feedback (+{rules.feedbackPoints} pts per visit)
                   </h2>
                   <select
                     value={feedbackFilter}
@@ -1504,8 +2038,8 @@ export function AdminDashboard() {
                         className="rounded-xl border border-[#ececec] bg-[#f7f7f7] p-4 text-xs"
                       >
                         <div className="flex items-center justify-between">
-                          <span className="tracking-widest text-[#e58e1a]">
-                            {"★".repeat(f.rating)}
+                          <span className="font-mono text-[11px] font-semibold text-[#e58e1a]">
+                            {f.rating}/5 Rating
                           </span>
                           <span className="text-[#6e6e6e]">
                             {f.barber} · {f.date}
@@ -1530,7 +2064,8 @@ export function AdminDashboard() {
               <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
                 <h2 className="text-sm font-semibold text-[#111111]">
                   Expenses (Net:{" "}
-                  <span className="font-mono">{formatMwk(netMonthResult)}</span>)
+                  <span className="font-mono">{formatMwk(netMonthResult)}</span>
+                  )
                 </h2>
 
                 <form onSubmit={handleAddExpense} className="space-y-2.5">
@@ -1646,7 +2181,1078 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 8. IMMUTABLE AUDIT LOG ================= */}
+          {/* ================= 8. REPORTS TABBED WORKBENCH (DSH-05) ================= */}
+          {section === "reports" && (
+            <div className="space-y-5">
+              {/* Report Type Switch Tabs + Period Switcher */}
+              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Reports &amp; Analytics Workbench (DSH-05)
+                    </h2>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Switch report types, filter records, inspect live charts,
+                      and export specific filtered data.
+                    </p>
+                  </div>
+
+                  {/* Period Selector */}
+                  <div className="flex rounded-full bg-[#f2f2f2] p-1">
+                    {(["Dec 2026", "Last 7 Days", "Q4 2026"] as const).map(
+                      (period) => (
+                        <button
+                          key={period}
+                          type="button"
+                          onClick={() => setReportPeriod(period)}
+                          className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                            reportPeriod === period
+                              ? "bg-[#111111] text-white"
+                              : "text-[#6e6e6e] hover:text-[#111111]"
+                          }`}
+                        >
+                          {period}
+                        </button>
+                      )
+                    )}
+                  </div>
+                </div>
+
+                {/* Horizontal Switch Tabs for Each Report Type */}
+                <div
+                  role="tablist"
+                  aria-label="Report types"
+                  className="flex gap-1.5 overflow-x-auto border-b border-[#ececec] pb-3"
+                >
+                  {[
+                    {
+                      id: "sales" as ReportId,
+                      label: "Sales Report",
+                      icon: <BarChartIcon className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "financial" as ReportId,
+                      label: "Income vs Expenses",
+                      icon: <WalletIcon className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "commission" as ReportId,
+                      label: "5% Commission",
+                      icon: <UsersIcon className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "payments" as ReportId,
+                      label: "Online Checkout & Fees",
+                      icon: <CalendarIcon className="h-3.5 w-3.5" />,
+                    },
+                    {
+                      id: "loyalty" as ReportId,
+                      label: "Loyalty & Inactive",
+                      icon: <ScissorsIcon className="h-3.5 w-3.5" />,
+                    },
+                  ].map((rt) => {
+                    const active = activeReportTab === rt.id;
+                    return (
+                      <button
+                        key={rt.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => {
+                          setActiveReportTab(rt.id);
+                          setReportCategoryFilter("All");
+                          setReportSearch("");
+                        }}
+                        className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all ${
+                          active
+                            ? "bg-[#111111] text-white shadow-2xs"
+                            : "bg-[#f7f7f7] text-[#525252] hover:bg-[#efefef] hover:text-[#111111]"
+                        }`}
+                      >
+                        {rt.icon}
+                        <span>{rt.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Per-Tab Filter Controls & Export Triggers */}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <select
+                      aria-label="Filter report category"
+                      value={reportCategoryFilter}
+                      onChange={(e) => setReportCategoryFilter(e.target.value)}
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                    >
+                      <option value="All">All Records</option>
+                      {activeReportTab === "sales" && (
+                        <>
+                          <option value="Cuts">Cuts</option>
+                          <option value="Wash & Kids">Wash &amp; Kids</option>
+                          <option value="Treatments">Treatments</option>
+                          <option value="Active Only">Active Only</option>
+                          <option value="Off Only">Off Only</option>
+                        </>
+                      )}
+                      {activeReportTab === "financial" && (
+                        <>
+                          <option value="Supplies & Blades">
+                            Supplies &amp; Blades
+                          </option>
+                          <option value="Utilities">Utilities</option>
+                          <option value="Rent">Rent</option>
+                          <option value="Maintenance">Maintenance</option>
+                        </>
+                      )}
+                      {activeReportTab === "commission" && (
+                        <>
+                          <option value="Active Only">Active Staff</option>
+                          <option value="Unpaid Only">Unpaid Commission</option>
+                          <option value="Paid Only">Paid Commission</option>
+                        </>
+                      )}
+                      {activeReportTab === "payments" && (
+                        <>
+                          <option value="Confirmed">Confirmed</option>
+                          <option value="Completed">Completed</option>
+                          <option value="Pending (15m)">Pending (15m)</option>
+                          <option value="Cancelled">Cancelled</option>
+                        </>
+                      )}
+                      {activeReportTab === "loyalty" && (
+                        <>
+                          <option value="30d+ Inactive">30d+ Inactive</option>
+                          <option value="Reward Ready (50+)">
+                            Reward Ready (50+ pts)
+                          </option>
+                          <option value="Digital QR">Digital QR</option>
+                          <option value="Physical Card">Physical Card</option>
+                        </>
+                      )}
+                    </select>
+
+                    <input
+                      type="search"
+                      value={reportSearch}
+                      onChange={(e) => setReportSearch(e.target.value)}
+                      placeholder="Filter rows..."
+                      aria-label="Filter active report rows"
+                      className="h-9 w-48 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111] placeholder:text-[#8c8c8c] focus:border-[#111111] focus:bg-white focus:outline-none sm:w-56"
+                    />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPreviewReport(activeReportTab)}
+                      className="cursor-pointer rounded-xl border border-[#e5e5e5] bg-white px-3 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                    >
+                      Preview Drawer
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestExportReport(activeReportTab, "CSV")
+                      }
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#111111] px-3.5 py-2 text-xs font-medium text-white hover:bg-[#262626]"
+                    >
+                      <DownloadIcon className="h-3.5 w-3.5" />
+                      <span>Download Filtered CSV</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        requestExportReport(activeReportTab, "PDF")
+                      }
+                      className="cursor-pointer rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3.5 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                    >
+                      Download PDF
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* ================= REPORT TAB 1: SALES REPORT ================= */}
+              {activeReportTab === "sales" && (() => {
+                const totalFilteredRev = filteredReportServices.reduce(
+                  (acc, s) =>
+                    acc + s.priceMwk * Math.max(1, Math.round(s.soldCount * periodScale)),
+                  0
+                );
+                const totalFilteredCount = filteredReportServices.reduce(
+                  (acc, s) => acc + Math.max(1, Math.round(s.soldCount * periodScale)),
+                  0
+                );
+                const maxRev = Math.max(
+                  1,
+                  ...filteredReportServices.map(
+                    (s) => s.priceMwk * Math.max(1, Math.round(s.soldCount * periodScale))
+                  )
+                );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Filtered Service Revenue
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {formatMwk(totalFilteredRev)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Filtered Visits Recorded
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {totalFilteredCount.toLocaleString()}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Avg Ticket Size
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#e58e1a]">
+                          {formatMwk(
+                            totalFilteredCount > 0
+                              ? Math.round(totalFilteredRev / totalFilteredCount)
+                              : 0
+                          )}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Dual Graph: Grouped Vertical Columns (Revenue vs Visits) + Revenue Share Donut */}
+                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+                      {/* Grouped Vertical Column Chart */}
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-7">
+                        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <h3 className="text-sm font-semibold text-[#111111]">
+                              Revenue &amp; Visits by Service ({reportPeriod})
+                            </h3>
+                            <p className="text-xs text-[#6e6e6e]">
+                              Side-by-side column comparison of MWK revenue and
+                              chair visits.
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 text-[11px] text-[#525252]">
+                            <span className="flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-xs bg-[#111111]" />
+                              Revenue (MWK)
+                            </span>
+                            <span className="flex items-center gap-1.5">
+                              <span className="h-2.5 w-2.5 rounded-xs bg-[#e58e1a]" />
+                              Visits
+                            </span>
+                          </div>
+                        </div>
+
+                        {(() => {
+                          const maxCnt = Math.max(
+                            1,
+                            ...filteredReportServices.map((s) =>
+                              Math.max(1, Math.round(s.soldCount * periodScale))
+                            )
+                          );
+                          return (
+                            <div className="overflow-x-auto pb-1">
+                              <div className="relative flex h-56 min-w-[440px] items-end justify-between gap-3 border-b border-[#ececec] px-2 pt-6 pb-2">
+                                {/* Horizontal reference gridlines */}
+                                <div className="pointer-events-none absolute inset-x-0 top-6 bottom-2 flex flex-col justify-between">
+                                  <div className="border-t border-dashed border-[#f0f0f0]" />
+                                  <div className="border-t border-dashed border-[#f0f0f0]" />
+                                  <div className="border-t border-dashed border-[#f0f0f0]" />
+                                </div>
+
+                                {filteredReportServices.map((s) => {
+                                  const cnt = Math.max(
+                                    1,
+                                    Math.round(s.soldCount * periodScale)
+                                  );
+                                  const rev = s.priceMwk * cnt;
+                                  const revPct = Math.max(
+                                    8,
+                                    Math.round((rev / maxRev) * 100)
+                                  );
+                                  const cntPct = Math.max(
+                                    8,
+                                    Math.round((cnt / maxCnt) * 100)
+                                  );
+                                  return (
+                                    <div
+                                      key={s.id}
+                                      className="group relative z-10 flex h-full flex-1 flex-col items-center justify-end gap-2"
+                                    >
+                                      {/* Value callout */}
+                                      <div className="pointer-events-none opacity-0 transition-opacity group-hover:opacity-100 absolute -top-2 rounded-lg border border-[#e5e5e5] bg-white px-2 py-1 text-center shadow-sm">
+                                        <p className="font-mono text-[10px] font-semibold text-[#111111] whitespace-nowrap">
+                                          {formatMwk(rev)}
+                                        </p>
+                                        <p className="font-mono text-[9px] text-[#e58e1a] whitespace-nowrap">
+                                          {cnt} visits
+                                        </p>
+                                      </div>
+
+                                      <div className="flex h-36 w-full items-end justify-center gap-1.5">
+                                        <div
+                                          style={{ height: `${revPct}%` }}
+                                          title={`${s.name} Revenue: ${formatMwk(rev)}`}
+                                          className="w-4 rounded-t-md bg-[#111111] transition-all duration-500 group-hover:bg-[#333333]"
+                                        />
+                                        <div
+                                          style={{ height: `${cntPct}%` }}
+                                          title={`${s.name} Visits: ${cnt}`}
+                                          className="w-4 rounded-t-md bg-[#e58e1a] transition-all duration-500 group-hover:opacity-85"
+                                        />
+                                      </div>
+
+                                      <span className="max-w-[68px] truncate text-center text-[10px] font-medium text-[#525252]">
+                                        {s.name}
+                                      </span>
+                                    </div>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+
+                      {/* Revenue Share Donut Breakdown */}
+                      <div className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 lg:col-span-5">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            Revenue Share Mix
+                          </h3>
+                          <p className="text-xs text-[#6e6e6e]">
+                            Proportional contribution across filtered services.
+                          </p>
+                        </div>
+
+                        {(() => {
+                          const palette = [
+                            "#111111",
+                            "#e58e1a",
+                            "#525252",
+                            "#8c8c8c",
+                            "#b8b8b8",
+                            "#d4d4d4",
+                          ];
+                          const circ = 2 * Math.PI * 42;
+                          const slices = filteredReportServices.reduce<
+                            {
+                              id: string;
+                              name: string;
+                              pct: number;
+                              dash: number;
+                              offset: number;
+                              color: string;
+                            }[]
+                          >((acc, s, idx) => {
+                            const cnt = Math.max(
+                              1,
+                              Math.round(s.soldCount * periodScale)
+                            );
+                            const rev = s.priceMwk * cnt;
+                            const share =
+                              totalFilteredRev > 0 ? rev / totalFilteredRev : 0;
+                            const dash = share * circ;
+                            const prevUsed = acc.reduce(
+                              (sum, item) => sum + item.dash,
+                              0
+                            );
+                            acc.push({
+                              id: s.id,
+                              name: s.name,
+                              pct: Math.round(share * 100),
+                              dash,
+                              offset: -prevUsed,
+                              color: palette[idx % palette.length],
+                            });
+                            return acc;
+                          }, []);
+
+                          return (
+                            <div className="my-3 flex flex-col items-center gap-4 sm:flex-row lg:flex-col xl:flex-row">
+                              <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
+                                <svg
+                                  viewBox="0 0 120 120"
+                                  className="h-full w-full -rotate-90"
+                                  aria-label="Service revenue share donut"
+                                >
+                                  <circle
+                                    cx="60"
+                                    cy="60"
+                                    r="42"
+                                    fill="transparent"
+                                    stroke="#f2f2f2"
+                                    strokeWidth="16"
+                                  />
+                                  {slices.map((sl) => (
+                                    <circle
+                                      key={sl.id}
+                                      cx="60"
+                                      cy="60"
+                                      r="42"
+                                      fill="transparent"
+                                      stroke={sl.color}
+                                      strokeWidth="16"
+                                      strokeDasharray={`${sl.dash} ${circ}`}
+                                      strokeDashoffset={sl.offset}
+                                    />
+                                  ))}
+                                </svg>
+                                <div className="absolute text-center">
+                                  <p className="font-mono text-xs font-semibold text-[#111111]">
+                                    {filteredReportServices.length}
+                                  </p>
+                                  <p className="text-[10px] text-[#6e6e6e]">
+                                    Services
+                                  </p>
+                                </div>
+                              </div>
+
+                              <div className="w-full space-y-1.5 text-xs">
+                                {slices.map((sl) => (
+                                  <div
+                                    key={sl.id}
+                                    className="flex items-center justify-between gap-2"
+                                  >
+                                    <span className="flex items-center gap-2 truncate text-[#525252]">
+                                      <span
+                                        style={{ backgroundColor: sl.color }}
+                                        className="h-2.5 w-2.5 shrink-0 rounded-full"
+                                      />
+                                      <span className="truncate">{sl.name}</span>
+                                    </span>
+                                    <span className="font-mono font-semibold text-[#111111]">
+                                      {sl.pct}%
+                                    </span>
+                                  </div>
+                                ))}
+                              </div>
+                            </div>
+                          );
+                        })()}
+                      </div>
+                    </div>
+
+                    {/* Detailed Sales Table */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[600px] text-left text-xs">
+                          <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                            <tr>
+                              <th className="py-3 font-medium">Service</th>
+                              <th className="py-3 font-medium">Category</th>
+                              <th className="py-3 font-medium">Unit Price</th>
+                              <th className="py-3 font-medium">Visits</th>
+                              <th className="py-3 font-medium">Status</th>
+                              <th className="py-3 text-right font-medium">
+                                Total Revenue
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f2f2f2]">
+                            {filteredReportServices.map((s) => {
+                              const cnt = Math.max(
+                                1,
+                                Math.round(s.soldCount * periodScale)
+                              );
+                              return (
+                                <tr key={s.id} className="hover:bg-[#fafafa]">
+                                  <td className="py-3 font-semibold text-[#111111]">
+                                    {s.name}
+                                  </td>
+                                  <td className="py-3 text-[#525252]">
+                                    {s.category}
+                                  </td>
+                                  <td className="py-3 font-mono text-[#525252]">
+                                    {formatMwk(s.priceMwk)}
+                                  </td>
+                                  <td className="py-3 font-mono text-[#111111]">
+                                    {cnt}
+                                  </td>
+                                  <td className="py-3">
+                                    <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 font-mono text-[10px] text-[#111111]">
+                                      {s.active ? "Active" : "Off"}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 text-right font-mono font-semibold text-[#111111]">
+                                    {formatMwk(s.priceMwk * cnt)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* ================= REPORT TAB 2: INCOME VS EXPENSES ================= */}
+              {activeReportTab === "financial" && (() => {
+                const scaledSales = Math.round(totalMonthSales * periodScale);
+                const scaledExpenses = filteredReportExpenses.reduce(
+                  (acc, ex) => acc + Math.round(ex.amountMwk * periodScale),
+                  0
+                );
+                const scaledNet = scaledSales - scaledExpenses;
+                const expenseRatio =
+                  scaledSales > 0
+                    ? Math.min(100, Math.round((scaledExpenses / scaledSales) * 100))
+                    : 0;
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">Gross Income</p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {formatMwk(scaledSales)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Filtered Expenses ({filteredReportExpenses.length})
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {formatMwk(scaledExpenses)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">Net Margin</p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#e58e1a]">
+                          {formatMwk(scaledNet)}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Visual Comparison Bars */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-sm font-semibold text-[#111111]">
+                          Income vs Expenses Breakdown ({reportPeriod})
+                        </h3>
+                        <span className="font-mono text-xs text-[#6e6e6e]">
+                          Expense ratio: {expenseRatio}%
+                        </span>
+                      </div>
+                      <div className="space-y-3">
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="font-medium text-[#111111]">
+                              Gross Revenue
+                            </span>
+                            <span className="font-mono font-semibold">
+                              {formatMwk(scaledSales)}
+                            </span>
+                          </div>
+                          <div className="h-3 w-full rounded-full bg-[#f2f2f2]">
+                            <div className="h-full w-full rounded-full bg-[#111111]" />
+                          </div>
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex justify-between text-xs">
+                            <span className="font-medium text-[#111111]">
+                              Operating Expenses
+                            </span>
+                            <span className="font-mono font-semibold">
+                              {formatMwk(scaledExpenses)}
+                            </span>
+                          </div>
+                          <div className="h-3 w-full rounded-full bg-[#f2f2f2]">
+                            <div
+                              style={{ width: `${expenseRatio}%` }}
+                              className="h-full rounded-full bg-[#e58e1a]"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Expenses Table */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[560px] text-left text-xs">
+                          <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                            <tr>
+                              <th className="py-3 font-medium">Category</th>
+                              <th className="py-3 font-medium">Description</th>
+                              <th className="py-3 font-medium">Date</th>
+                              <th className="py-3 text-right font-medium">
+                                Amount
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f2f2f2]">
+                            {filteredReportExpenses.map((ex) => (
+                              <tr key={ex.id} className="hover:bg-[#fafafa]">
+                                <td className="py-3 font-semibold text-[#111111]">
+                                  {ex.category}
+                                </td>
+                                <td className="py-3 text-[#525252]">
+                                  {ex.note}
+                                </td>
+                                <td className="py-3 font-mono text-[#6e6e6e]">
+                                  {ex.date}
+                                </td>
+                                <td className="py-3 text-right font-mono font-semibold text-[#111111]">
+                                  {formatMwk(
+                                    Math.round(ex.amountMwk * periodScale)
+                                  )}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* ================= REPORT TAB 3: 5% BARBER COMMISSION ================= */}
+              {activeReportTab === "commission" && (() => {
+                const maxComm = Math.max(
+                  1,
+                  ...filteredReportStaff.map((s) =>
+                    Math.round(
+                      (s.monthSalesMwk *
+                        periodScale *
+                        rules.commissionPercent) /
+                        100
+                    )
+                  )
+                );
+                const totalFilteredComm = filteredReportStaff.reduce(
+                  (acc, s) =>
+                    acc +
+                    Math.round(
+                      (s.monthSalesMwk *
+                        periodScale *
+                        rules.commissionPercent) /
+                        100
+                    ),
+                  0
+                );
+                const totalUnpaidComm = filteredReportStaff
+                  .filter((s) => !s.commissionPaid)
+                  .reduce(
+                    (acc, s) =>
+                      acc +
+                      Math.round(
+                        (s.monthSalesMwk *
+                          periodScale *
+                          rules.commissionPercent) /
+                          100
+                      ),
+                    0
+                  );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Total Filtered Commission ({rules.commissionPercent}%)
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {formatMwk(totalFilteredComm)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">Unpaid Owed</p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#e58e1a]">
+                          {formatMwk(totalUnpaidComm)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Staff Accounts Shown
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {filteredReportStaff.length}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Visual Barber Commission Bars */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-[#111111]">
+                        5% Referral Commission by Staff ({reportPeriod})
+                      </h3>
+                      {filteredReportStaff.map((s) => {
+                        const sales = Math.round(s.monthSalesMwk * periodScale);
+                        const comm = Math.round(
+                          (sales * rules.commissionPercent) / 100
+                        );
+                        const pct = Math.round((comm / maxComm) * 100);
+                        return (
+                          <div key={s.id} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-medium text-[#111111]">
+                                {s.name}{" "}
+                                <span className="text-[#6e6e6e]">
+                                  ({s.referredCustomers} referrals)
+                                </span>
+                              </span>
+                              <span className="font-mono font-semibold text-[#111111]">
+                                {formatMwk(comm)} ·{" "}
+                                {s.commissionPaid ? "Paid" : "Owed"}
+                              </span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className={`h-full rounded-full ${
+                                  s.commissionPaid
+                                    ? "bg-[#111111]"
+                                    : "bg-[#e58e1a]"
+                                }`}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[600px] text-left text-xs">
+                          <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                            <tr>
+                              <th className="py-3 font-medium">Staff Member</th>
+                              <th className="py-3 font-medium">Role</th>
+                              <th className="py-3 font-medium">Referred</th>
+                              <th className="py-3 font-medium">Period Sales</th>
+                              <th className="py-3 font-medium">Status</th>
+                              <th className="py-3 text-right font-medium">
+                                {rules.commissionPercent}% Commission
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f2f2f2]">
+                            {filteredReportStaff.map((s) => {
+                              const sales = Math.round(
+                                s.monthSalesMwk * periodScale
+                              );
+                              const comm = Math.round(
+                                (sales * rules.commissionPercent) / 100
+                              );
+                              return (
+                                <tr key={s.id} className="hover:bg-[#fafafa]">
+                                  <td className="py-3 font-semibold text-[#111111]">
+                                    {s.name}
+                                  </td>
+                                  <td className="py-3 text-[#525252]">
+                                    {s.role}
+                                  </td>
+                                  <td className="py-3 font-mono text-[#525252]">
+                                    {s.referredCustomers}
+                                  </td>
+                                  <td className="py-3 font-mono text-[#111111]">
+                                    {formatMwk(sales)}
+                                  </td>
+                                  <td className="py-3">
+                                    <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 font-mono text-[10px] text-[#111111]">
+                                      {s.commissionPaid ? "Paid" : "Unpaid"}
+                                    </span>
+                                  </td>
+                                  <td className="py-3 text-right font-mono font-semibold text-[#111111]">
+                                    {formatMwk(comm)}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* ================= REPORT TAB 4: ONLINE CHECKOUT & FEES ================= */}
+              {activeReportTab === "payments" && (() => {
+                const filteredPayTotal = filteredReportBookings.reduce(
+                  (acc, b) => acc + b.amountMwk,
+                  0
+                );
+                const filteredFeeTotal = filteredReportBookings.reduce(
+                  (acc, b) => acc + b.gatewayFeeMwk,
+                  0
+                );
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Filtered Checkout Volume
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {formatMwk(filteredPayTotal)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Absorbed Gateway Fees
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#e58e1a]">
+                          {formatMwk(filteredFeeTotal)}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">Transactions</p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {filteredReportBookings.length}
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Booking Status Distribution Graph */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-[#111111]">
+                        Checkout Volume by Booking Status
+                      </h3>
+                      {(
+                        [
+                          "Confirmed",
+                          "Completed",
+                          "Pending (15m)",
+                          "Cancelled",
+                        ] as const
+                      ).map((status) => {
+                        const rows = bookings.filter(
+                          (b) => b.status === status
+                        );
+                        const pct = Math.round(
+                          (rows.length / Math.max(1, bookings.length)) * 100
+                        );
+                        return (
+                          <div key={status} className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-medium text-[#111111]">
+                                {status} ({rows.length})
+                              </span>
+                              <span className="font-mono text-[#6e6e6e]">
+                                {pct}%
+                              </span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full rounded-full bg-[#111111]"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[620px] text-left text-xs">
+                          <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                            <tr>
+                              <th className="py-3 font-medium">Reference</th>
+                              <th className="py-3 font-medium">Customer</th>
+                              <th className="py-3 font-medium">Barber</th>
+                              <th className="py-3 font-medium">Service</th>
+                              <th className="py-3 font-medium">Status</th>
+                              <th className="py-3 font-medium">Fee</th>
+                              <th className="py-3 text-right font-medium">
+                                Amount
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f2f2f2]">
+                            {filteredReportBookings.map((b) => (
+                              <tr key={b.id} className="hover:bg-[#fafafa]">
+                                <td className="py-3 font-mono font-semibold text-[#111111]">
+                                  {b.paymentRef}
+                                </td>
+                                <td className="py-3 text-[#111111]">
+                                  {b.customer}
+                                </td>
+                                <td className="py-3 text-[#525252]">
+                                  {b.barber}
+                                </td>
+                                <td className="py-3 text-[#525252]">
+                                  {b.service}
+                                </td>
+                                <td className="py-3">
+                                  <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 font-mono text-[10px]">
+                                    {b.status}
+                                  </span>
+                                </td>
+                                <td className="py-3 font-mono text-[#6e6e6e]">
+                                  {formatMwk(b.gatewayFeeMwk)}
+                                </td>
+                                <td className="py-3 text-right font-mono font-semibold text-[#111111]">
+                                  {formatMwk(b.amountMwk)}
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* ================= REPORT TAB 5: LOYALTY & INACTIVE CLIENTS ================= */}
+              {activeReportTab === "loyalty" && (() => {
+                const totalFilteredPts = filteredReportCustomers.reduce(
+                  (acc, c) => acc + c.points,
+                  0
+                );
+                const rewardReadyCount = filteredReportCustomers.filter(
+                  (c) => c.points >= 50
+                ).length;
+
+                return (
+                  <div className="space-y-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          Total Points Liability
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {totalFilteredPts.toLocaleString()} pts
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          50% Reward Eligible (50+ pts)
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#e58e1a]">
+                          {rewardReadyCount} clients
+                        </p>
+                      </div>
+                      <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                        <p className="text-xs text-[#6e6e6e]">
+                          30d+ Inactive Shown
+                        </p>
+                        <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                          {
+                            filteredReportCustomers.filter(
+                              (c) => c.inactiveDays >= 30
+                            ).length
+                          }
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Points Brackets Visual Graph */}
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 space-y-3">
+                      <h3 className="text-sm font-semibold text-[#111111]">
+                        Customer Points &amp; Retention Brackets
+                      </h3>
+                      {[
+                        {
+                          label: "Active Visitors (<30 days)",
+                          count: customers.filter((c) => c.inactiveDays < 30)
+                            .length,
+                        },
+                        {
+                          label: "30+ Days Inactive (Win-Back Target)",
+                          count: customers.filter((c) => c.inactiveDays >= 30)
+                            .length,
+                        },
+                        {
+                          label: "50-Pt Reward Ready",
+                          count: customers.filter((c) => c.points >= 50).length,
+                        },
+                      ].map((row) => {
+                        const pct = Math.round(
+                          (row.count / Math.max(1, customers.length)) * 100
+                        );
+                        return (
+                          <div key={row.label} className="space-y-1">
+                            <div className="flex justify-between text-xs">
+                              <span className="font-medium text-[#111111]">
+                                {row.label}
+                              </span>
+                              <span className="font-mono text-[#6e6e6e]">
+                                {row.count} ({pct}%)
+                              </span>
+                            </div>
+                            <div className="h-2.5 w-full rounded-full bg-[#f2f2f2]">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full rounded-full bg-[#111111]"
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
+                      <div className="overflow-x-auto">
+                        <table className="w-full min-w-[600px] text-left text-xs">
+                          <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                            <tr>
+                              <th className="py-3 font-medium">Code</th>
+                              <th className="py-3 font-medium">Customer</th>
+                              <th className="py-3 font-medium">Card Type</th>
+                              <th className="py-3 font-medium">Visits</th>
+                              <th className="py-3 font-medium">Inactive Days</th>
+                              <th className="py-3 text-right font-medium">
+                                Balance
+                              </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#f2f2f2]">
+                            {filteredReportCustomers.map((c) => (
+                              <tr key={c.id} className="hover:bg-[#fafafa]">
+                                <td className="py-3 font-mono font-semibold text-[#111111]">
+                                  {c.code}
+                                </td>
+                                <td className="py-3 font-medium text-[#111111]">
+                                  {c.name}
+                                </td>
+                                <td className="py-3 text-[#525252]">
+                                  {c.cardType}
+                                </td>
+                                <td className="py-3 font-mono text-[#525252]">
+                                  {c.visits}
+                                </td>
+                                <td className="py-3 font-mono">
+                                  <span
+                                    className={
+                                      c.inactiveDays >= 30
+                                        ? "font-semibold text-[#e58e1a]"
+                                        : "text-[#6e6e6e]"
+                                    }
+                                  >
+                                    {c.inactiveDays}d
+                                  </span>
+                                </td>
+                                <td className="py-3 text-right font-mono font-semibold text-[#111111]">
+                                  {c.points} pts
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          )}
+
+          {/* ================= 9. IMMUTABLE AUDIT LOG ================= */}
           {section === "audit" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
               <div>
@@ -1704,6 +3310,519 @@ export function AdminDashboard() {
           )}
         </div>
       </div>
+
+      {/* ================= SLIDE-OVER DRAWER: CUSTOMER DETAIL ================= */}
+      {selectedCustomer && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl">
+            <div className="space-y-5 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <div className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#111111] font-mono text-xs font-bold text-white">
+                    {getInitials(selectedCustomer.name)}
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-semibold text-[#111111]">
+                      {selectedCustomer.name}
+                    </h3>
+                    <p className="font-mono text-xs text-[#6e6e6e]">
+                      {selectedCustomer.code} · {selectedCustomer.cardType}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomer(null)}
+                  aria-label="Close customer drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252] hover:text-[#111111]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div className="rounded-2xl bg-[#fafafa] p-3.5">
+                  <p className="text-[#6e6e6e]">Loyalty Balance</p>
+                  <p className="mt-1 font-mono text-xl font-semibold text-[#111111]">
+                    {selectedCustomer.points} pts
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-[#fafafa] p-3.5">
+                  <p className="text-[#6e6e6e]">Total Visits</p>
+                  <p className="mt-1 font-mono text-xl font-semibold text-[#111111]">
+                    {selectedCustomer.visits}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-2xl border border-[#ececec] p-4 text-xs">
+                <div className="flex justify-between">
+                  <span className="text-[#6e6e6e]">Phone</span>
+                  <span className="font-mono text-[#111111]">
+                    {selectedCustomer.phone}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6e6e6e]">Referring Barber</span>
+                  <span className="font-medium text-[#111111]">
+                    {selectedCustomer.referringBarber ?? "Direct Join"}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#6e6e6e]">Last Visit</span>
+                  <span className="text-[#111111]">
+                    {selectedCustomer.lastVisit}
+                  </span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <p className="text-xs font-semibold text-[#111111]">
+                  Adjust Points Ledger (LOY-09)
+                </p>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => adjustCustomerPoints(selectedCustomer.id, 5)}
+                    className="cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-medium text-white hover:bg-[#262626]"
+                  >
+                    +5 pts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      adjustCustomerPoints(selectedCustomer.id, -5)
+                    }
+                    className="cursor-pointer rounded-xl border border-[#e5e5e5] py-2.5 text-xs font-medium hover:bg-[#fafafa]"
+                  >
+                    -5 pts
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      adjustCustomerPoints(selectedCustomer.id, -50)
+                    }
+                    className="cursor-pointer rounded-xl border border-[#e5e5e5] py-2.5 text-xs font-medium hover:bg-[#fafafa]"
+                  >
+                    Redeem 50
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2 border-t border-[#ececec] pt-4">
+              <button
+                type="button"
+                onClick={() => requestReplacementCard(selectedCustomer)}
+                className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white hover:bg-[#262626]"
+              >
+                Issue Replacement Physical Card
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= SLIDE-OVER DRAWER: REPORT PREVIEW ================= */}
+      {previewReport && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-lg flex-col justify-between bg-white p-6 shadow-2xl">
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#111111]">
+                    Report Preview · {reportPeriod}
+                  </h3>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Verified ledger data ready for CSV/PDF export
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewReport(null)}
+                  aria-label="Close report drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252] hover:text-[#111111]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="divide-y divide-[#f2f2f2] text-xs">
+                {previewReport === "sales" &&
+                  filteredReportServices.map((s) => {
+                    const cnt = Math.max(
+                      1,
+                      Math.round(s.soldCount * periodScale)
+                    );
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between py-3"
+                      >
+                        <span>
+                          {s.name} ({cnt} cuts)
+                        </span>
+                        <span className="font-mono font-semibold text-[#111111]">
+                          {formatMwk(s.priceMwk * cnt)}
+                        </span>
+                      </div>
+                    );
+                  })}
+                {previewReport === "financial" && (
+                  <>
+                    <div className="flex items-center justify-between py-3">
+                      <span className="font-semibold text-[#111111]">
+                        Gross Sales Revenue
+                      </span>
+                      <span className="font-mono font-semibold text-[#111111]">
+                        {formatMwk(Math.round(totalMonthSales * periodScale))}
+                      </span>
+                    </div>
+                    {filteredReportExpenses.map((ex) => (
+                      <div
+                        key={ex.id}
+                        className="flex items-center justify-between py-3 text-[#6e6e6e]"
+                      >
+                        <span>
+                          {ex.category} ({ex.date})
+                        </span>
+                        <span className="font-mono">
+                          -{formatMwk(Math.round(ex.amountMwk * periodScale))}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-between py-3 font-semibold text-[#111111]">
+                      <span>Net Period Result</span>
+                      <span className="font-mono">
+                        {formatMwk(
+                          Math.round(totalMonthSales * periodScale) -
+                            filteredReportExpenses.reduce(
+                              (acc, ex) =>
+                                acc + Math.round(ex.amountMwk * periodScale),
+                              0
+                            )
+                        )}
+                      </span>
+                    </div>
+                  </>
+                )}
+                {previewReport === "commission" &&
+                  filteredReportStaff.map((s) => {
+                    const sales = Math.round(s.monthSalesMwk * periodScale);
+                    return (
+                      <div
+                        key={s.id}
+                        className="flex items-center justify-between py-3"
+                      >
+                        <div>
+                          <p className="font-medium text-[#111111]">{s.name}</p>
+                          <p className="text-[11px] text-[#6e6e6e]">
+                            Sales: {formatMwk(sales)} ·{" "}
+                            {s.commissionPaid ? "Paid" : "Owed"}
+                          </p>
+                        </div>
+                        <span className="font-mono font-semibold text-[#111111]">
+                          {formatMwk(
+                            Math.round((sales * rules.commissionPercent) / 100)
+                          )}
+                        </span>
+                      </div>
+                    );
+                  })}
+                {previewReport === "payments" &&
+                  filteredReportBookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between py-3"
+                    >
+                      <div>
+                        <p className="font-medium text-[#111111]">
+                          {b.paymentRef} · {b.customer}
+                        </p>
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Fee: {formatMwk(b.gatewayFeeMwk)} · {b.status}
+                        </p>
+                      </div>
+                      <span className="font-mono font-semibold text-[#111111]">
+                        {formatMwk(b.amountMwk)}
+                      </span>
+                    </div>
+                  ))}
+                {previewReport === "loyalty" &&
+                  filteredReportCustomers.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between py-3"
+                    >
+                      <div>
+                        <p className="font-medium text-[#111111]">
+                          {c.name} ({c.code})
+                        </p>
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Inactive {c.inactiveDays}d · Last: {c.lastVisit}
+                        </p>
+                      </div>
+                      <span className="font-mono font-semibold text-[#111111]">
+                        {c.points} pts
+                      </span>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2.5 border-t border-[#ececec] pt-4">
+              <button
+                type="button"
+                onClick={() => requestExportReport(previewReport, "CSV")}
+                className="flex-1 cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white hover:bg-[#262626]"
+              >
+                Export CSV
+              </button>
+              <button
+                type="button"
+                onClick={() => requestExportReport(previewReport, "PDF")}
+                className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-3 text-xs font-semibold text-[#111111] hover:border-[#111111]"
+              >
+                Export PDF
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= SLIDE-OVER DRAWER: ALERTS & WARNINGS ================= */}
+      {alertsDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl">
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  System Alerts &amp; Shop Notices
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAlertsDrawerOpen(false)}
+                  aria-label="Close alerts drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3 text-xs">
+                {stock
+                  .filter((i) => i.quantity <= i.reorderLevel)
+                  .map((i) => (
+                    <div
+                      key={i.id}
+                      className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4"
+                    >
+                      <p className="font-semibold text-[#111111]">
+                        Low Stock: {i.name}
+                      </p>
+                      <p className="mt-1 text-[#6e6e6e]">
+                        Only {i.quantity} {i.unit} left (reorder level{" "}
+                        {i.reorderLevel}).
+                      </p>
+                    </div>
+                  ))}
+                {customers
+                  .filter((c) => c.inactiveDays >= 30)
+                  .map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4"
+                    >
+                      <p className="font-semibold text-[#111111]">
+                        30d+ Inactive Client: {c.name}
+                      </p>
+                      <p className="mt-1 text-[#6e6e6e]">
+                        Last visit {c.inactiveDays} days ago · Target via
+                        Promotions tab.
+                      </p>
+                    </div>
+                  ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                setAlertsDrawerOpen(false);
+                setSection("finance");
+              }}
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white"
+            >
+              Manage Stock &amp; Alerts
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ================= SLIDE-OVER DRAWER: ADD STAFF ================= */}
+      {addStaffDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <form
+            onSubmit={handleAddStaff}
+            className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  Add Staff Account (MGT-01)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAddStaffDrawerOpen(false)}
+                  aria-label="Close staff drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-staff-name"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Full Name
+                </label>
+                <input
+                  id="new-staff-name"
+                  type="text"
+                  value={newStaffName}
+                  onChange={(e) => setNewStaffName(e.target.value)}
+                  placeholder="e.g. Dalitso Mwanza"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-staff-role"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Role (MGT-02)
+                </label>
+                <select
+                  id="new-staff-role"
+                  value={newStaffRole}
+                  onChange={(e) =>
+                    setNewStaffRole(
+                      e.target.value as "Barber" | "Manager" | "Administrator"
+                    )
+                  }
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                >
+                  <option value="Barber">Barber</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Administrator">Administrator</option>
+                </select>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white"
+            >
+              Create Staff Account
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= CONFIRMATION MODAL ================= */}
+      {confirmModal && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <span
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl ${
+                  confirmModal.tone === "warning"
+                    ? "bg-[#fff7ed] text-[#e58e1a]"
+                    : "bg-[#f2f2f2] text-[#111111]"
+                }`}
+              >
+                {confirmModal.tone === "warning" ? (
+                  <AlertTriangleIcon className="h-5 w-5" />
+                ) : (
+                  <CheckCircleIcon className="h-5 w-5" />
+                )}
+              </span>
+              <div>
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  {confirmModal.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-[#6e6e6e]">
+                  {confirmModal.description}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setConfirmModal(null)}
+                className="cursor-pointer rounded-xl border border-[#e5e5e5] px-4 py-2.5 text-xs font-medium text-[#525252] hover:text-[#111111]"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const fn = confirmModal.onConfirm;
+                  setConfirmModal(null);
+                  fn();
+                }}
+                className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#262626]"
+              >
+                {confirmModal.confirmLabel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================= ALERT MODAL ================= */}
+      {alertModal && (
+        <div
+          role="alertdialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-6 text-center shadow-2xl">
+            <span
+              className={`mx-auto flex h-11 w-11 items-center justify-center rounded-full ${
+                alertModal.tone === "warning"
+                  ? "bg-[#fff7ed] text-[#e58e1a]"
+                  : "bg-[#111111] text-white"
+              }`}
+            >
+              {alertModal.tone === "warning" ? (
+                <AlertTriangleIcon className="h-5 w-5" />
+              ) : (
+                <CheckCircleIcon className="h-5 w-5" />
+              )}
+            </span>
+            <h3 className="mt-3 text-sm font-semibold text-[#111111]">
+              {alertModal.title}
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-[#6e6e6e]">
+              {alertModal.description}
+            </p>
+            <button
+              type="button"
+              onClick={() => setAlertModal(null)}
+              className="mt-5 w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white hover:bg-[#262626]"
+            >
+              OK
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

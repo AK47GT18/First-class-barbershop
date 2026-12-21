@@ -14,6 +14,8 @@ import {
   CalendarIcon,
   CameraIcon,
   CheckCircleIcon,
+  ClockIcon,
+  CloseIcon,
   CopyIcon,
   HomeIcon,
   MessageSquareIcon,
@@ -148,10 +150,87 @@ const INITIAL_ALERTS: CustomerAlert[] = [
     id: "al-3",
     kind: "Booking Reminder",
     title: "Upcoming Chair: Tomorrow at 11:00",
-    body: "Timo Banda · VIP Cut (MWK 5,000 via PayChangu #PC-904812). Free cancel or reschedule up to 3 hrs before slot.",
+    body: "Timo Banda · VIP Cut (MWK 5,000 via Online Checkout #OC-904812). Free cancel or reschedule up to 3 hrs before slot.",
     channel: "Service Notice",
     time: "18 Dec 2026",
     unread: false,
+  },
+];
+
+const CUT_RETENTION_DAYS = 30;
+
+interface CutHistoryRecord {
+  id: string;
+  title: string;
+  service: string;
+  barber: string;
+  priceMwk: number;
+  dateLabel: string;
+  daysAgo: number;
+  image: string;
+}
+
+const CUSTOMER_CUT_HISTORY: CutHistoryRecord[] = [
+  {
+    id: "ch-1",
+    title: "Sponged Twist + Taper",
+    service: "VIP Cut",
+    barber: "Timo Banda",
+    priceMwk: 5000,
+    dateLabel: "Today, 09:15",
+    daysAgo: 0,
+    image: "/images/timo/vip-twist.jpg",
+  },
+  {
+    id: "ch-2",
+    title: "Sharp Beard Lineup",
+    service: "Cut and Wash",
+    barber: "Kondwani Phiri",
+    priceMwk: 5000,
+    dateLabel: "6 days ago",
+    daysAgo: 6,
+    image: "/images/timo/clean-beard-lineup.jpg",
+  },
+  {
+    id: "ch-3",
+    title: "Clay Detox & Steam",
+    service: "Facial Treatment",
+    barber: "Yamikani Chirwa",
+    priceMwk: 10000,
+    dateLabel: "19 days ago",
+    daysAgo: 19,
+    image: "/images/timo/facial-2.jpg",
+  },
+  {
+    id: "ch-4",
+    title: "High Taper & Razor Line",
+    service: "VIP Cut",
+    barber: "Kondwani Phiri",
+    priceMwk: 5000,
+    dateLabel: "27 days ago",
+    daysAgo: 27,
+    image: "/images/timo/striped-high-fade.jpg",
+  },
+  // Entries > 30 days ago automatically disappear from active view
+  {
+    id: "ch-5",
+    title: "Mid Fade Classic",
+    service: "Basic Cut",
+    barber: "Timo Banda",
+    priceMwk: 3000,
+    dateLabel: "34 days ago",
+    daysAgo: 34,
+    image: "/images/timo/afro-taper.jpg",
+  },
+  {
+    id: "ch-6",
+    title: "Wave Brush Sculpt",
+    service: "VIP Cut",
+    barber: "Kondwani Phiri",
+    priceMwk: 5000,
+    dateLabel: "42 days ago",
+    daysAgo: 42,
+    image: "/images/timo/wave-transform.jpg",
   },
 ];
 
@@ -218,6 +297,15 @@ export function CustomerPortal() {
   const [feedbackNote, setFeedbackNote] = useState("");
   const [feedbackDone, setFeedbackDone] = useState(false);
   const [alerts, setAlerts] = useState<CustomerAlert[]>(INITIAL_ALERTS);
+  const [cutHistoryDrawerOpen, setCutHistoryDrawerOpen] = useState(false);
+  const [cancelBookingTarget, setCancelBookingTarget] =
+    useState<CustomerBooking | null>(null);
+
+  const activeCutHistory = CUSTOMER_CUT_HISTORY.filter(
+    (c) => c.daysAgo <= CUT_RETENTION_DAYS
+  );
+  const expiredCutHistoryCount =
+    CUSTOMER_CUT_HISTORY.length - activeCutHistory.length;
 
   const customerCode = "FCB-8F92A1";
   const inviteUrl = `https://timofirstclass.com/signup?ref=${customerCode}`;
@@ -282,9 +370,9 @@ export function CustomerPortal() {
     SERVICE_PACKAGES[0];
   const bookPriceMwk = parsePriceMwk(selectedPkgObj.price);
 
-  const handlePayChanguBook = (e: FormEvent) => {
+  const handleOnlineBook = (e: FormEvent) => {
     e.preventDefault();
-    const ref = `PC-${Math.floor(100000 + Math.random() * 900000)}`;
+    const ref = `OC-${Math.floor(100000 + Math.random() * 900000)}`;
     const newBooking: CustomerBooking = {
       id: `b-${Date.now()}`,
       service: bookService,
@@ -299,10 +387,14 @@ export function CustomerPortal() {
     setBookingReceipt(newBooking);
   };
 
-  const handleCancelBooking = (id: string) => {
+  const confirmCancelBooking = () => {
+    if (!cancelBookingTarget) return;
     setBookings((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: "Cancelled" } : b))
+      prev.map((b) =>
+        b.id === cancelBookingTarget.id ? { ...b, status: "Cancelled" } : b
+      )
     );
+    setCancelBookingTarget(null);
   };
 
   const handleSubmitFeedback = (e: FormEvent) => {
@@ -367,7 +459,7 @@ export function CustomerPortal() {
             {[
               { id: "home" as CustomerTab, label: "Overview" },
               { id: "points" as CustomerTab, label: "Points & Invite" },
-              { id: "book" as CustomerTab, label: "Book & PayChangu" },
+              { id: "book" as CustomerTab, label: "Book & Pay" },
               { id: "feedback" as CustomerTab, label: "Private Review" },
               { id: "alerts" as CustomerTab, label: "Alerts & Promos" },
               { id: "profile" as CustomerTab, label: "Profile" },
@@ -686,6 +778,67 @@ export function CustomerPortal() {
                 </div>
               </div>
 
+              {/* 30-Day Cut History (Auto-expires after 30 days) */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-sm font-semibold text-[#111111]">
+                        My Cut History (30-Day Window)
+                      </h2>
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f5f5f5] px-2.5 py-0.5 font-mono text-[10px] text-[#525252]">
+                        <ClockIcon className="h-3 w-3" />
+                        {expiredCutHistoryCount} older &gt;30d cleared
+                      </span>
+                    </div>
+                    <p className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                      Past style records remain visible for 30 days, then
+                      automatically disappear.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCutHistoryDrawerOpen(true)}
+                    className="cursor-pointer rounded-full border border-[#e5e5e5] px-3 py-1.5 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                  >
+                    Open Drawer ({activeCutHistory.length})
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {activeCutHistory.map((cut) => {
+                    const daysLeft = CUT_RETENTION_DAYS - cut.daysAgo;
+                    return (
+                      <div
+                        key={cut.id}
+                        className="overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                      >
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                          <Image
+                            src={cut.image}
+                            alt={cut.title}
+                            fill
+                            sizes="180px"
+                            className="object-cover object-[50%_28%]"
+                          />
+                        </div>
+                        <div className="p-2.5">
+                          <p className="truncate text-xs font-semibold text-[#111111]">
+                            {cut.title}
+                          </p>
+                          <p className="truncate text-[10px] text-[#6e6e6e]">
+                            {cut.barber} · {cut.dateLabel}
+                          </p>
+                          <p className="mt-1 font-mono text-[10px] font-medium text-[#e58e1a]">
+                            Expires in {daysLeft}d
+                          </p>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {/* Points History Ledger */}
               <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6">
                 <div className="mb-4 flex items-center justify-between">
@@ -879,7 +1032,7 @@ export function CustomerPortal() {
             </div>
           )}
 
-          {/* ================= TAB 3: PAYCHANGU BOOKING & RECEIPT ================= */}
+          {/* ================= TAB 3: ONLINE BOOKING & RECEIPT ================= */}
           {tab === "book" && (
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
               <div className="xl:col-span-7">
@@ -891,7 +1044,7 @@ export function CustomerPortal() {
                           <CheckCircleIcon className="h-5 w-5" />
                         </span>
                         <p className="mt-2.5 text-xs font-medium text-[#6e6e6e]">
-                          PayChangu Verified · Slot Confirmed
+                          Online Payment Verified · Slot Confirmed
                         </p>
                         <p className="mt-1 text-lg font-semibold tracking-tight">
                           TIMO FIRST CLASS
@@ -962,12 +1115,12 @@ export function CustomerPortal() {
                   </div>
                 ) : (
                   <form
-                    onSubmit={handlePayChanguBook}
+                    onSubmit={handleOnlineBook}
                     className="space-y-4 rounded-3xl border border-[#e5e5e5] bg-white p-6"
                   >
                     <div>
                       <h2 className="text-base font-semibold text-[#111111]">
-                        Book &amp; Pay via PayChangu
+                        Book &amp; Pay Online
                       </h2>
                       <p className="text-xs text-[#6e6e6e]">
                         15-min slot hold · Free cancel up to 3 hrs before slot.
@@ -1123,7 +1276,7 @@ export function CustomerPortal() {
                       type="submit"
                       className="w-full cursor-pointer rounded-xl bg-[#111111] py-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#262626]"
                     >
-                      Pay MWK {bookPriceMwk.toLocaleString()} with PayChangu
+                      Pay MWK {bookPriceMwk.toLocaleString()} Online
                     </button>
                   </form>
                 )}
@@ -1150,7 +1303,7 @@ export function CustomerPortal() {
                       {b.status === "Confirmed" && b.hoursUntil >= 3 && (
                         <button
                           type="button"
-                          onClick={() => handleCancelBooking(b.id)}
+                          onClick={() => setCancelBookingTarget(b)}
                           className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[10px] font-medium text-[#525252] hover:border-[#111111] hover:text-[#111111]"
                         >
                           Cancel
@@ -1700,6 +1853,117 @@ export function CustomerPortal() {
           </button>
         </div>
       </nav>
+
+      {/* Slide-Over Drawer: 30-Day Cut History */}
+      {cutHistoryDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <div className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl">
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#111111]">
+                    30-Day Cut History Drawer
+                  </h3>
+                  <p className="text-xs text-[#6e6e6e]">
+                    {activeCutHistory.length} active cuts ·{" "}
+                    {expiredCutHistoryCount} older cuts (&gt;30d) removed
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setCutHistoryDrawerOpen(false)}
+                  aria-label="Close cut history drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {activeCutHistory.map((cut) => (
+                  <div
+                    key={cut.id}
+                    className="flex items-center gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-3"
+                  >
+                    <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-xl bg-[#f2f2f2]">
+                      <Image
+                        src={cut.image}
+                        alt={cut.title}
+                        fill
+                        sizes="64px"
+                        className="object-cover object-[50%_28%]"
+                      />
+                    </div>
+                    <div className="min-w-0 flex-1 text-xs">
+                      <p className="truncate font-semibold text-[#111111]">
+                        {cut.title}
+                      </p>
+                      <p className="truncate text-[11px] text-[#6e6e6e]">
+                        {cut.service} · {cut.barber}
+                      </p>
+                      <p className="mt-0.5 font-mono text-[10px] text-[#e58e1a]">
+                        {cut.dateLabel} · Auto-clears in{" "}
+                        {CUT_RETENTION_DAYS - cut.daysAgo} days
+                      </p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-[#111111]">
+                      MWK {cut.priceMwk.toLocaleString()}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setCutHistoryDrawerOpen(false)}
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white"
+            >
+              Close History
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Confirmation Modal: Cancel Booking */}
+      {cancelBookingTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-2xl">
+            <h3 className="text-sm font-semibold text-[#111111]">
+              Cancel Booking &amp; Refund?
+            </h3>
+            <p className="mt-2 text-xs leading-relaxed text-[#6e6e6e]">
+              Cancel <strong>{cancelBookingTarget.service}</strong> with{" "}
+              {cancelBookingTarget.barber} ({cancelBookingTarget.slot})? Because
+              your slot is more than 3 hours away,{" "}
+              <strong>
+                MWK {cancelBookingTarget.amountMwk.toLocaleString()}
+              </strong>{" "}
+              will be refunded in full (BR-12).
+            </p>
+            <div className="mt-5 flex justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => setCancelBookingTarget(null)}
+                className="cursor-pointer rounded-xl border border-[#e5e5e5] px-4 py-2 text-xs font-medium text-[#525252]"
+              >
+                Keep Booking
+              </button>
+              <button
+                type="button"
+                onClick={confirmCancelBooking}
+                className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white"
+              >
+                Confirm Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

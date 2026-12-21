@@ -40,8 +40,8 @@ export interface AdminBooking {
   service: string;
   slot: string;
   amountMwk: number;
-  paychanguRef: string;
-  paychanguFeeMwk: number;
+  paymentRef: string;
+  gatewayFeeMwk: number;
   status: "Confirmed" | "Pending (15m)" | "Completed" | "Cancelled" | "No-Show";
 }
 
@@ -120,28 +120,28 @@ export const INITIAL_SERVICES: AdminService[] = [
 ];
 
 export const INITIAL_CUSTOMERS: AdminCustomer[] = [
-  { id: "c1", code: "FCB-8F92A1", name: "Chisomo Banda", phone: "+265 999 412 801", email: "chisomo@malawi.mw", points: 65, visits: 14, lastVisit: "Today, 09:15", inactiveDays: 0, cardType: "Digital QR", referringBarber: "Marcus Vance" },
-  { id: "c2", code: "FCB-3D19C4", name: "Kondwani Phiri", phone: "+265 888 204 119", points: 42, visits: 9, lastVisit: "Yesterday", inactiveDays: 1, cardType: "Physical Card", referringBarber: "Julian Kane" },
-  { id: "c3", code: "FCB-7A44E0", name: "Thabo Mwale", phone: "+265 991 773 540", email: "thabo.m@gmail.com", points: 110, visits: 22, lastVisit: "14 Nov 2026", inactiveDays: 36, cardType: "Digital QR", referringBarber: "Marcus Vance" },
-  { id: "c4", code: "FCB-5C81B2", name: "Dalitso Kamanga", phone: "+265 881 550 932", points: 18, visits: 4, lastVisit: "12 Nov 2026", inactiveDays: 38, cardType: "Physical Card", referringBarber: "Elias Moreau" },
+  { id: "c1", code: "FCB-8F92A1", name: "Chisomo Banda", phone: "+265 999 412 801", email: "chisomo@malawi.mw", points: 65, visits: 14, lastVisit: "Today, 09:15", inactiveDays: 0, cardType: "Digital QR", referringBarber: "Timo Banda" },
+  { id: "c2", code: "FCB-3D19C4", name: "Kondwani Phiri", phone: "+265 888 204 119", points: 42, visits: 9, lastVisit: "Yesterday", inactiveDays: 1, cardType: "Physical Card", referringBarber: "Kondwani Phiri" },
+  { id: "c3", code: "FCB-7A44E0", name: "Thabo Mwale", phone: "+265 991 773 540", email: "thabo.m@gmail.com", points: 110, visits: 22, lastVisit: "14 Nov 2026", inactiveDays: 36, cardType: "Digital QR", referringBarber: "Timo Banda" },
+  { id: "c4", code: "FCB-5C81B2", name: "Dalitso Kamanga", phone: "+265 881 550 932", points: 18, visits: 4, lastVisit: "12 Nov 2026", inactiveDays: 38, cardType: "Physical Card", referringBarber: "Yamikani Chirwa" },
   { id: "c5", code: "FCB-9E20F7", name: "Yamikani Chirwa", phone: "+265 995 618 220", email: "y.chirwa@studio.mw", points: 54, visits: 11, lastVisit: "18 Dec 2026", inactiveDays: 2, cardType: "Digital QR" },
-  { id: "c6", code: "FCB-1B63D9", name: "Pemphero Nkhoma", phone: "+265 884 319 044", points: 29, visits: 6, lastVisit: "19 Dec 2026", inactiveDays: 1, cardType: "Digital QR", referringBarber: "Julian Kane" },
+  { id: "c6", code: "FCB-1B63D9", name: "Pemphero Nkhoma", phone: "+265 884 319 044", points: 29, visits: 6, lastVisit: "19 Dec 2026", inactiveDays: 1, cardType: "Digital QR", referringBarber: "Kondwani Phiri" },
 ];
 
 export const INITIAL_STAFF: AdminStaff[] = [
-  { id: "st1", name: "Marcus Vance", role: "Administrator", active: true, referredCustomers: 64, todaySalesMwk: 85000, monthSalesMwk: 1420000, commissionPaid: false },
-  { id: "st2", name: "Julian Kane", role: "Barber", active: true, referredCustomers: 48, todaySalesMwk: 62000, monthSalesMwk: 1180000, commissionPaid: false },
-  { id: "st3", name: "Elias Moreau", role: "Barber", active: true, referredCustomers: 39, todaySalesMwk: 54000, monthSalesMwk: 940000, commissionPaid: true },
+  { id: "st1", name: "Timo Banda", role: "Administrator", active: true, referredCustomers: 64, todaySalesMwk: 85000, monthSalesMwk: 1420000, commissionPaid: false },
+  { id: "st2", name: "Kondwani Phiri", role: "Barber", active: true, referredCustomers: 48, todaySalesMwk: 62000, monthSalesMwk: 1180000, commissionPaid: false },
+  { id: "st3", name: "Yamikani Chirwa", role: "Barber", active: true, referredCustomers: 39, todaySalesMwk: 54000, monthSalesMwk: 940000, commissionPaid: true },
   { id: "st4", name: "Tadala Gondwe", role: "Manager", active: true, referredCustomers: 12, todaySalesMwk: 0, monthSalesMwk: 210000, commissionPaid: true },
   { id: "st5", name: "Samson Kachepa", role: "Barber", active: false, referredCustomers: 19, todaySalesMwk: 0, monthSalesMwk: 310000, commissionPaid: true },
 ];
 
 export const INITIAL_BOOKINGS: AdminBooking[] = [
-  { id: "bk1", customer: "Chisomo Banda", barber: "Marcus Vance", service: "The Noir Full Ritual", slot: "Today · 10:30", amountMwk: 30000, paychanguRef: "PC-904812", paychanguFeeMwk: 750, status: "Confirmed" },
-  { id: "bk2", customer: "Yamikani Chirwa", barber: "Julian Kane", service: "Executive Skin Fade", slot: "Today · 11:30", amountMwk: 18000, paychanguRef: "PC-904819", paychanguFeeMwk: 450, status: "Confirmed" },
-  { id: "bk3", customer: "Kondwani Phiri", barber: "Elias Moreau", service: "Straight Razor Ritual", slot: "Today · 13:00", amountMwk: 14000, paychanguRef: "PC-904825", paychanguFeeMwk: 350, status: "Pending (15m)" },
-  { id: "bk4", customer: "Pemphero Nkhoma", barber: "Marcus Vance", service: "Hair Cuts & Styling", slot: "Yesterday · 16:00", amountMwk: 15000, paychanguRef: "PC-904790", paychanguFeeMwk: 375, status: "Completed" },
-  { id: "bk5", customer: "Thabo Mwale", barber: "Julian Kane", service: "Facial Scrubs", slot: "18 Dec · 14:00", amountMwk: 12000, paychanguRef: "PC-904744", paychanguFeeMwk: 300, status: "Cancelled" },
+  { id: "bk1", customer: "Chisomo Banda", barber: "Timo Banda", service: "VIP Cut", slot: "Today · 10:30", amountMwk: 5000, paymentRef: "OC-904812", gatewayFeeMwk: 125, status: "Confirmed" },
+  { id: "bk2", customer: "Yamikani Chirwa", barber: "Kondwani Phiri", service: "Cut and Wash", slot: "Today · 11:30", amountMwk: 5000, paymentRef: "OC-904819", gatewayFeeMwk: 125, status: "Confirmed" },
+  { id: "bk3", customer: "Kondwani Phiri", barber: "Yamikani Chirwa", service: "Facial Treatment", slot: "Today · 13:00", amountMwk: 10000, paymentRef: "OC-904825", gatewayFeeMwk: 250, status: "Pending (15m)" },
+  { id: "bk4", customer: "Pemphero Nkhoma", barber: "Timo Banda", service: "Basic Cut", slot: "Yesterday · 16:00", amountMwk: 3000, paymentRef: "OC-904790", gatewayFeeMwk: 75, status: "Completed" },
+  { id: "bk5", customer: "Thabo Mwale", barber: "Kondwani Phiri", service: "Hair Conditioning", slot: "18 Dec · 14:00", amountMwk: 6000, paymentRef: "OC-904744", gatewayFeeMwk: 150, status: "Cancelled" },
 ];
 
 export const INITIAL_EXPENSES: AdminExpense[] = [
@@ -158,22 +158,22 @@ export const INITIAL_STOCK: AdminStockItem[] = [
 ];
 
 export const INITIAL_FEEDBACK: AdminFeedback[] = [
-  { id: "fb1", customer: "Chisomo Banda", barber: "Marcus Vance", rating: 5, comment: "Cleanest fade in town and QR check-in took two seconds.", date: "Today" },
-  { id: "fb2", customer: "Yamikani Chirwa", barber: "Julian Kane", rating: 5, comment: "Redeemed my 50 points for 50% off—zero hassle at the counter.", date: "18 Dec 2026" },
-  { id: "fb3", customer: "Kondwani Phiri", barber: "Elias Moreau", rating: 4, comment: "Hot towel razor shave was top class.", date: "16 Dec 2026" },
+  { id: "fb1", customer: "Chisomo Banda", barber: "Timo Banda", rating: 5, comment: "Cleanest fade in Blantyre and QR check-in took two seconds.", date: "Today" },
+  { id: "fb2", customer: "Yamikani Chirwa", barber: "Kondwani Phiri", rating: 5, comment: "Redeemed my 50 points for 50% off—zero hassle at the counter.", date: "18 Dec 2026" },
+  { id: "fb3", customer: "Kondwani Phiri", barber: "Yamikani Chirwa", rating: 4, comment: "Hair conditioning and facial treatment were top class.", date: "16 Dec 2026" },
 ];
 
 export const INITIAL_PROMOTIONS: AdminPromotion[] = [
-  { id: "pr1", title: "30-Day Comeback: 20% Off Full Ritual", audience: "Inactive 30+ Days", channel: "Portal & Email", discount: "20% OFF", dates: "15 Dec – 31 Dec 2026", active: true },
+  { id: "pr1", title: "30-Day Comeback: 20% Off VIP Cut", audience: "Inactive 30+ Days", channel: "Portal & Email", discount: "20% OFF", dates: "15 Dec – 31 Dec 2026", active: true },
   { id: "pr2", title: "Double Points Weekdays (Tue–Thu)", audience: "All Customers", channel: "Portal & Email", discount: "2x Points", dates: "01 Dec – 24 Dec 2026", active: true },
 ];
 
 export const INITIAL_AUDIT_LOG: AuditEntry[] = [
-  { id: "au1", timestamp: "20 Dec 2026 · 09:42", user: "Marcus Vance (Admin)", action: "BOOKING_CONFIRMED", record: "BK-904812 verified via PayChangu (30,000 MWK)" },
-  { id: "au2", timestamp: "20 Dec 2026 · 09:18", user: "Julian Kane (Barber)", action: "QR_CHECK_IN", record: "Scanned FCB-8F92A1 (Chisomo Banda)" },
-  { id: "au3", timestamp: "19 Dec 2026 · 17:05", user: "Marcus Vance (Admin)", action: "POINTS_REDEEMED", record: "-50 pts applied (50% off Executive Skin Fade)" },
-  { id: "au4", timestamp: "19 Dec 2026 · 14:22", user: "Elias Moreau (Barber)", action: "WALKIN_REGISTERED", record: "Registered Pemphero Nkhoma + linked Physical Card" },
-  { id: "au5", timestamp: "18 Dec 2026 · 11:10", user: "Tadala Gondwe (Manager)", action: "PRICE_UPDATED", record: "The Noir Full Ritual set to 30,000 MWK (future sales)" },
+  { id: "au1", timestamp: "20 Dec 2026 · 09:42", user: "Timo Banda (Admin)", action: "BOOKING_CONFIRMED", record: "BK-904812 verified via Online Checkout (5,000 MWK)" },
+  { id: "au2", timestamp: "20 Dec 2026 · 09:18", user: "Kondwani Phiri (Barber)", action: "QR_CHECK_IN", record: "Scanned FCB-8F92A1 (Chisomo Banda)" },
+  { id: "au3", timestamp: "19 Dec 2026 · 17:05", user: "Timo Banda (Admin)", action: "POINTS_REDEEMED", record: "-50 pts applied (50% off VIP Cut)" },
+  { id: "au4", timestamp: "19 Dec 2026 · 14:22", user: "Yamikani Chirwa (Barber)", action: "WALKIN_REGISTERED", record: "Registered Pemphero Nkhoma + linked Physical Card" },
+  { id: "au5", timestamp: "18 Dec 2026 · 11:10", user: "Tadala Gondwe (Manager)", action: "PRICE_UPDATED", record: "VIP Cut set to 5,000 MWK (future sales)" },
 ];
 
 export const SALES_SERIES = [
