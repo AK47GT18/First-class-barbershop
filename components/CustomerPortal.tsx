@@ -861,7 +861,7 @@ export function CustomerPortal() {
             <button
               type="button"
               onClick={handleLogout}
-              className="cursor-pointer rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600"
+              className="hidden cursor-pointer rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600 sm:inline-flex"
             >
               Log Out
             </button>
@@ -871,11 +871,11 @@ export function CustomerPortal() {
 
       {/* Responsive Container: Centered single-column on mobile, 12-col split app on desktop */}
       <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-4 md:px-8 md:pt-8 lg:grid-cols-12">
-        {/* LEFT COLUMN (Digital QR Wallet Card on Desktop QR view only; hidden on all other pages/tabs) */}
+        {/* LEFT COLUMN (Digital QR Wallet Card — shown only on Stats / overview tab) */}
         <aside
           className={
-            tab === "qr"
-              ? "hidden space-y-4 lg:col-span-5 lg:block xl:col-span-4"
+            tab === "overview"
+              ? "space-y-4 lg:col-span-5 xl:col-span-4"
               : "hidden"
           }
         >
@@ -1057,7 +1057,7 @@ export function CustomerPortal() {
         {/* RIGHT COLUMN (Main Interactive Content) */}
         <main
           className={
-            tab === "qr"
+            tab === "overview"
               ? "space-y-5 lg:col-span-7 xl:col-span-8"
               : "space-y-5 lg:col-span-12"
           }
@@ -2610,6 +2610,25 @@ export function CustomerPortal() {
                     ))}
                   </div>
                 </div>
+              </div>
+
+              {/* Account Session / Log Out (Visible on Mobile & Desktop inside Profile) */}
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e5e5e5] bg-white p-6 md:col-span-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-[#111111]">
+                    Account Session
+                  </h3>
+                  <p className="mt-0.5 text-xs text-[#6e6e6e]">
+                    Sign out of your customer loyalty portal on this device.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleLogout}
+                  className="w-full cursor-pointer rounded-xl bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-red-600 sm:w-auto"
+                >
+                  Log Out
+                </button>
               </div>
             </div>
           )}
