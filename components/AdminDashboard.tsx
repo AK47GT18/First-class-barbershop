@@ -202,6 +202,32 @@ function getInitials(name: string) {
 
 export function AdminDashboard() {
   const [section, setSection] = useState<SectionId>("dashboard");
+
+  useEffect(() => {
+    try {
+      const valid = NAV_ITEMS.map((item) => item.id);
+      const hashSec = window.location.hash.replace("#", "") as SectionId;
+      const saved =
+        (valid.includes(hashSec) ? hashSec : null) ??
+        (window.sessionStorage.getItem("timo_admin_section") as SectionId | null) ??
+        (window.localStorage.getItem("timo_admin_section") as SectionId | null);
+      if (saved && valid.includes(saved)) {
+        setSection(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("timo_admin_section", section);
+      window.localStorage.setItem("timo_admin_section", section);
+      window.history.replaceState(null, "", `#${section}`);
+    } catch {
+      // ignore
+    }
+  }, [section]);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
 

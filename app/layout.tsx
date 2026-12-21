@@ -4,6 +4,8 @@ import "./globals.css";
 import { ConditionalHeader } from "@/components/ConditionalHeader";
 import { ConditionalFooter } from "@/components/ConditionalFooter";
 import { ScrollToTopButton } from "@/components/ScrollToTopButton";
+import { SessionMemory } from "@/components/SessionMemory";
+import { CookieConsent } from "@/components/CookieConsent";
 
 const plusJakarta = Plus_Jakarta_Sans({
   variable: "--font-plus-jakarta",
@@ -52,6 +54,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         </main>
         <ConditionalFooter />
         <ScrollToTopButton />
+        <SessionMemory />
+        <CookieConsent />
       </body>
     </html>
   );

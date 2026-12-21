@@ -292,6 +292,39 @@ function parseMwk(price: string) {
 
 export function BarberPortal() {
   const [tab, setTab] = useState<BarberTab>("counter");
+
+  useEffect(() => {
+    try {
+      const valid: BarberTab[] = [
+        "counter",
+        "stats",
+        "portfolio",
+        "walkin",
+        "schedule",
+        "commission",
+      ];
+      const hashTab = window.location.hash.replace("#", "") as BarberTab;
+      const saved =
+        (valid.includes(hashTab) ? hashTab : null) ??
+        (window.sessionStorage.getItem("timo_barber_tab") as BarberTab | null) ??
+        (window.localStorage.getItem("timo_barber_tab") as BarberTab | null);
+      if (saved && valid.includes(saved)) {
+        setTab(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("timo_barber_tab", tab);
+      window.localStorage.setItem("timo_barber_tab", tab);
+      window.history.replaceState(null, "", `#${tab}`);
+    } catch {
+      // ignore
+    }
+  }, [tab]);
   const [counterStep, setCounterStep] = useState<1 | 2 | 3>(1);
   const [lookupInput, setLookupInput] = useState("");
   const [lookupError, setLookupError] = useState("");

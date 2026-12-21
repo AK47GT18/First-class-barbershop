@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { SITE_INFO } from "@/lib/barbershop-data";
+import { OpenCookieSettingsButton } from "./OpenCookieSettingsButton";
 
 const FOOTER_NAV = [
   { href: "/", label: "Home" },
@@ -221,7 +222,25 @@ export function Footer() {
         {/* Bottom credit strip */}
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-white/10 pt-6 text-xs text-neutral-500">
           <p>© 2026 {SITE_INFO.name}.</p>
-          <p className="font-mono">{SITE_INFO.phone}</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link
+              href="/terms"
+              className="transition-colors hover:text-white"
+            >
+              Terms &amp; Conditions
+            </Link>
+            <Link
+              href="/privacy"
+              className="transition-colors hover:text-white"
+            >
+              Privacy Policy
+            </Link>
+            <OpenCookieSettingsButton
+              label="Cookie Settings"
+              className="transition-colors hover:text-[#fbbf24]"
+            />
+            <span className="font-mono text-neutral-400">{SITE_INFO.phone}</span>
+          </div>
         </div>
       </div>
     </footer>

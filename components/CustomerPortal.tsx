@@ -284,6 +284,40 @@ function parsePriceMwk(priceStr: string): number {
 
 export function CustomerPortal() {
   const [tab, setTab] = useState<CustomerTab>("qr");
+
+  useEffect(() => {
+    try {
+      const valid: CustomerTab[] = [
+        "qr",
+        "overview",
+        "points",
+        "book",
+        "feedback",
+        "alerts",
+        "profile",
+      ];
+      const hashTab = window.location.hash.replace("#", "") as CustomerTab;
+      const saved =
+        (valid.includes(hashTab) ? hashTab : null) ??
+        (window.sessionStorage.getItem("timo_portal_tab") as CustomerTab | null) ??
+        (window.localStorage.getItem("timo_portal_tab") as CustomerTab | null);
+      if (saved && valid.includes(saved)) {
+        setTab(saved);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem("timo_portal_tab", tab);
+      window.localStorage.setItem("timo_portal_tab", tab);
+      window.history.replaceState(null, "", `#${tab}`);
+    } catch {
+      // ignore
+    }
+  }, [tab]);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [points, setPoints] = useState(65);
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);

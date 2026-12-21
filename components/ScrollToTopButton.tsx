@@ -6,9 +6,25 @@ import { useEffect, useState } from "react";
 export function ScrollToTopButton() {
   const pathname = usePathname();
   const [visible, setVisible] = useState(false);
+  const [hideChrome, setHideChrome] = useState(false);
+
+  useEffect(() => {
+    const sync = () => {
+      setHideChrome(document.body.dataset.hideChrome === "true");
+    };
+    sync();
+    window.addEventListener("timo:chrome-change", sync);
+    return () => window.removeEventListener("timo:chrome-change", sync);
+  }, [pathname]);
 
   const isPublicSite =
+    !hideChrome &&
     pathname !== "/signup" &&
+    pathname !== "/400" &&
+    pathname !== "/403" &&
+    pathname !== "/404" &&
+    pathname !== "/500" &&
+    pathname !== "/maintenance" &&
     !pathname.startsWith("/admin") &&
     !pathname.startsWith("/portal") &&
     !pathname.startsWith("/barber");
