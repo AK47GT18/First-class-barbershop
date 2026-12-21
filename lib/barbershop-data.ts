@@ -16,6 +16,7 @@ export interface BarberCut {
   service: string;
   price: string;
   image: string;
+  clientName?: string;
 }
 
 export interface Barber {
@@ -222,18 +223,21 @@ export const MASTER_BARBERS: Barber[] = [
         service: "VIP Cut",
         price: "MWK 5,000",
         image: "/images/timo/vip-twist.webp",
+        clientName: "Chisomo Banda",
       },
       {
         title: "Afro Taper Fade",
         service: "Basic Cut",
         price: "MWK 3,000",
         image: "/images/timo/afro-taper.webp",
+        clientName: "Thabo Mwale",
       },
       {
         title: "Kids Fade & Part Line",
         service: "Kids Cut",
         price: "MWK 2,000",
         image: "/images/timo/kids-fade.webp",
+        clientName: "Tadala Jr.",
       },
     ],
   },
@@ -252,18 +256,21 @@ export const MASTER_BARBERS: Barber[] = [
         service: "VIP Cut",
         price: "MWK 5,000",
         image: "/images/timo/striped-high-fade.webp",
+        clientName: "Pemphero Nkhoma",
       },
       {
         title: "Sharp Beard & Fade",
         service: "Cut and Wash",
         price: "MWK 5,000",
         image: "/images/timo/clean-beard-lineup.webp",
+        clientName: "Kondwani Phiri",
       },
       {
         title: "Wave Fade Sculpt",
         service: "VIP Cut",
         price: "MWK 5,000",
         image: "/images/timo/wave-transform.webp",
+        clientName: "Dalitso Kamanga",
       },
     ],
   },
@@ -282,18 +289,21 @@ export const MASTER_BARBERS: Barber[] = [
         service: "Hair Conditioning",
         price: "MWK 6,000",
         image: "/images/timo/blonde-design-fade.webp",
+        clientName: "Yamikani Chirwa",
       },
       {
         title: "Curly Crop & Part",
         service: "Cut and Wash",
         price: "MWK 5,000",
         image: "/images/timo/curly-part.webp",
+        clientName: "Madalitso Phiri",
       },
       {
         title: "Deep-Cleansing Facial",
         service: "Facial Treatment",
         price: "MWK 10,000",
         image: "/images/timo/facial-2.webp",
+        clientName: "Chisomo Banda",
       },
     ],
   },

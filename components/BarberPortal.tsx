@@ -26,10 +26,11 @@ const CUT_RETENTION_DAYS = 30;
 
 type BarberTab =
   | "counter"
+  | "stats"
+  | "portfolio"
   | "walkin"
   | "schedule"
-  | "commission"
-  | "analytics";
+  | "commission";
 
 interface CustomerPastCut {
   title: string;
@@ -287,8 +288,10 @@ function parseMwk(price: string) {
 
 export function BarberPortal() {
   const [tab, setTab] = useState<BarberTab>("counter");
+  const [counterStep, setCounterStep] = useState<1 | 2 | 3>(1);
   const [lookupInput, setLookupInput] = useState("");
   const [lookupError, setLookupError] = useState("");
+  const [lookupShake, setLookupShake] = useState(0);
   const [activeCustomer, setActiveCustomer] =
     useState<CheckedInCustomer | null>(KNOWN_CUSTOMERS[0]);
 
@@ -305,10 +308,8 @@ export function BarberPortal() {
   const [walkMsg, setWalkMsg] = useState("");
 
   const [copiedRef, setCopiedRef] = useState(false);
-  const [showBarberCutsRef, setShowBarberCutsRef] = useState(true);
   const [analyticsRange, setAnalyticsRange] = useState<"7D" | "30D">("7D");
   const [cutHistoryDrawerOpen, setCutHistoryDrawerOpen] = useState(false);
-  const [confirmSaleOpen, setConfirmSaleOpen] = useState(false);
   const signedBarber = MASTER_BARBERS[1];
   const barberReferralLink =
     "https://timofirstclass.com/signup?barber=kondwani-phiri";
@@ -322,6 +323,7 @@ export function BarberPortal() {
     const clean = codeOrPhone.trim().toLowerCase();
     if (!clean) {
       setLookupError("Scan a QR code or enter a customer code / phone.");
+      setLookupShake((s) => s + 1);
       return;
     }
     const found = KNOWN_CUSTOMERS.find(
@@ -334,12 +336,14 @@ export function BarberPortal() {
       setLookupError(
         "Unknown, replaced, or deactivated code. Check physical card or register walk-in."
       );
+      setLookupShake((s) => s + 1);
       return;
     }
     setLookupError("");
     setActiveCustomer(found);
     setSaleReceipt(null);
     setApplyReward(false);
+    setCounterStep(2);
   };
 
   const toggleService = (slug: string) => {
@@ -446,17 +450,18 @@ export function BarberPortal() {
             </div>
           </div>
 
-          {/* Desktop Center Tab Switcher */}
+          {/* Desktop Center Tab Switcher — Single-Purpose Pages */}
           <nav
             aria-label="Barber desktop navigation"
             className="hidden items-center gap-1 rounded-full bg-[#f2f2f2] p-1 lg:flex"
           >
             {[
-              { id: "counter" as BarberTab, label: "Counter & QR" },
-              { id: "walkin" as BarberTab, label: "Walk-In Registration" },
-              { id: "schedule" as BarberTab, label: "My Day's Chairs" },
-              { id: "commission" as BarberTab, label: "My 5% Commission" },
-              { id: "analytics" as BarberTab, label: "Analytics & Cuts" },
+              { id: "counter" as BarberTab, label: "Counter" },
+              { id: "stats" as BarberTab, label: "Statistics" },
+              { id: "portfolio" as BarberTab, label: "Portfolio" },
+              { id: "walkin" as BarberTab, label: "Walk-In" },
+              { id: "schedule" as BarberTab, label: "Chairs" },
+              { id: "commission" as BarberTab, label: "My 5%" },
             ].map((item) => (
               <button
                 key={item.id}
@@ -584,156 +589,62 @@ export function BarberPortal() {
 
         {/* RIGHT COLUMN (Main Counter Flow) */}
         <main className="space-y-5 lg:col-span-7 xl:col-span-8">
-          {/* ================= TAB 1: SCAN QR & RECORD SERVICES ================= */}
+          {/* ================= TAB 1: COUNTER WORKFLOW STEPPER (1-2-3) ================= */}
           {tab === "counter" && (
-            <>
-              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6 space-y-4">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div>
-                    <h1 className="text-base font-semibold text-[#111111]">
-                      1. Scan Customer QR / Lookup
-                    </h1>
-                    <p className="text-xs text-[#6e6e6e]">
-                      Camera check-in or search by customer code / +265 phone.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleScanOrSearch("FCB-8F92A1")}
-                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#262626]"
-                  >
-                    <ScanIcon className="h-4 w-4" />
-                    <span>Simulate QR Scan</span>
-                  </button>
-                </div>
-
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    value={lookupInput}
-                    onChange={(e) => setLookupInput(e.target.value)}
-                    placeholder="Enter code (FCB-...) or +265 phone"
-                    aria-label="Customer code or phone"
-                    className="h-11 flex-1 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-4 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => handleScanOrSearch(lookupInput)}
-                    className="min-h-11 cursor-pointer rounded-xl bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#262626]"
-                  >
-                    Find
-                  </button>
-                </div>
-
-                {lookupError && (
-                  <p className="text-xs font-medium text-[#dc2626]">
-                    {lookupError}
-                  </p>
-                )}
-
-                {activeCustomer && (
-                  <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 space-y-3">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="text-xs font-semibold text-[#111111]">
-                          Cuts Provided Reference · {activeCustomer.name}
-                        </p>
-                        <p className="text-[11px] text-[#6e6e6e]">
-                          Past cuts for this client + your chair portfolio for
-                          quick style confirmation.
-                        </p>
-                      </div>
+            <div className="space-y-4">
+              {/* Stepper Header */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-4 sm:p-5">
+                <div className="grid grid-cols-3 gap-2">
+                  {[
+                    { num: 1 as const, label: "Find Customer" },
+                    { num: 2 as const, label: "Select Service" },
+                    { num: 3 as const, label: "Confirm Sale" },
+                  ].map((st) => {
+                    const current = !saleReceipt && counterStep === st.num;
+                    const done = Boolean(saleReceipt) || counterStep > st.num;
+                    return (
                       <button
+                        key={st.num}
                         type="button"
-                        onClick={() => setShowBarberCutsRef((p) => !p)}
-                        className="cursor-pointer rounded-full border border-[#e5e5e5] bg-white px-3 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+                        disabled={st.num > 1 && !activeCustomer}
+                        onClick={() => {
+                          if (!saleReceipt) setCounterStep(st.num);
+                        }}
+                        className={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                          current
+                            ? "border-[#111111] bg-[#111111] text-white"
+                            : done
+                              ? "border-[#e5e5e5] bg-[#fffbeb] text-[#111111]"
+                              : "border-[#e5e5e5] bg-[#fafafa] text-[#6e6e6e]"
+                        }`}
                       >
-                        {showBarberCutsRef
-                          ? "Hide My Portfolio"
-                          : "Show My Portfolio"}
+                        <span
+                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+                            current
+                              ? "bg-[#e58e1a] text-white"
+                              : done
+                                ? "bg-[#111111] text-[#fbbf24]"
+                                : "bg-white text-[#6e6e6e] ring-1 ring-[#e5e5e5]"
+                          }`}
+                        >
+                          {done ? "✓" : st.num}
+                        </span>
+                        <span className="truncate text-xs font-semibold">
+                          {st.label}
+                        </span>
                       </button>
-                    </div>
-
-                    {activeCustomer.recentCuts.filter((c) => c.daysAgo <= CUT_RETENTION_DAYS).length > 0 && (
-                      <div>
-                        <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#6e6e6e] uppercase">
-                          Customer&apos;s Previous Cuts (Last 30 Days)
-                        </p>
-                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                          {activeCustomer.recentCuts
-                            .filter((c) => c.daysAgo <= CUT_RETENTION_DAYS)
-                            .map((cut) => (
-                            <div
-                              key={cut.title}
-                              className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
-                            >
-                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
-                                <Image
-                                  src={cut.image}
-                                  alt={cut.title}
-                                  fill
-                                  sizes="160px"
-                                  className="object-cover object-[50%_28%]"
-                                />
-                              </div>
-                              <div className="p-2">
-                                <p className="truncate text-[11px] font-semibold text-[#111111]">
-                                  {cut.title}
-                                </p>
-                                <p className="truncate font-mono text-[10px] text-[#6e6e6e]">
-                                  {cut.service} · {cut.date}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    {showBarberCutsRef && (
-                      <div className="border-t border-[#e5e5e5] pt-3">
-                        <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#6e6e6e] uppercase">
-                          Cuts Provided by {signedBarber.name}
-                        </p>
-                        <div className="grid grid-cols-3 gap-2">
-                          {signedBarber.cuts.map((cut) => (
-                            <div
-                              key={cut.title}
-                              className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
-                            >
-                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
-                                <Image
-                                  src={cut.image}
-                                  alt={cut.title}
-                                  fill
-                                  sizes="150px"
-                                  className="object-cover object-[50%_28%]"
-                                />
-                              </div>
-                              <div className="p-2">
-                                <p className="truncate text-[11px] font-semibold text-[#111111]">
-                                  {cut.title}
-                                </p>
-                                <p className="truncate font-mono text-[10px] text-[#6e6e6e]">
-                                  {cut.price}
-                                </p>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
+                    );
+                  })}
+                </div>
               </div>
 
               {saleReceipt ? (
-                /* Counter Sale Receipt Ticket */
-                <div className="form-switch-anim rounded-3xl bg-[#111111] p-5 text-white">
+                /* Counter Sale Receipt Ticket with Celebration Animation */
+                <div className="celebrate-pop rounded-3xl bg-[#111111] p-5 text-white">
                   <div className="rounded-2xl bg-white p-6 text-[#111111]">
                     <div className="flex flex-col items-center border-b border-dashed border-[#d4d4d4] pb-4 text-center">
-                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-white">
-                        <CheckCircleIcon className="h-5 w-5" />
+                      <span className="gold-pulse flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-[#fbbf24]">
+                        <CheckCircleIcon className="h-6 w-6" />
                       </span>
                       <p className="mt-2.5 text-xs font-medium text-[#6e6e6e]">
                         Counter Sale Confirmed
@@ -793,23 +704,113 @@ export function BarberPortal() {
 
                   <button
                     type="button"
-                    onClick={() => setSaleReceipt(null)}
-                    className="mt-4 w-full cursor-pointer rounded-xl bg-white py-3 text-xs font-semibold text-[#111111]"
+                    onClick={() => {
+                      setSaleReceipt(null);
+                      setCounterStep(1);
+                    }}
+                    className="mt-4 w-full cursor-pointer rounded-xl bg-white py-3 text-xs font-semibold text-[#111111] hover:bg-[#fffbeb]"
                   >
                     Record Next Customer →
                   </button>
                 </div>
-              ) : (
-                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6 space-y-5">
-                  <div className="flex items-center justify-between">
+              ) : counterStep === 1 ? (
+                /* STEP 1 OF 3: SCAN QR OR SEARCH CUSTOMER */
+                <div className="form-switch-anim rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <h2 className="text-base font-semibold text-[#111111]">
-                        2. Record Services (Auto Total · SVC-02)
-                      </h2>
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
+                        Step 1 of 3
+                      </p>
+                      <h1 className="mt-0.5 text-base font-semibold text-[#111111]">
+                        Scan QR Code or Search Customer
+                      </h1>
                       <p className="text-xs text-[#6e6e6e]">
-                        Tap services performed. Manual amount entry is disabled.
+                        Camera check-in or lookup by customer code / +265 phone.
                       </p>
                     </div>
+                    <button
+                      type="button"
+                      onClick={() => handleScanOrSearch("FCB-8F92A1")}
+                      className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#d97706]"
+                    >
+                      <ScanIcon className="h-4 w-4" />
+                      <span>Simulate QR Scan</span>
+                    </button>
+                  </div>
+
+                  <div
+                    key={`lookup-${lookupShake}`}
+                    className={`flex gap-2 ${lookupShake ? "input-shake" : ""}`}
+                  >
+                    <input
+                      type="text"
+                      value={lookupInput}
+                      onChange={(e) => {
+                        setLookupInput(e.target.value);
+                        if (lookupError) setLookupError("");
+                      }}
+                      placeholder="Enter code (FCB-...) or +265 phone"
+                      aria-label="Customer code or phone"
+                      aria-invalid={Boolean(lookupError)}
+                      className="field-input h-11 flex-1 rounded-xl px-4 text-xs"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleScanOrSearch(lookupInput)}
+                      className="min-h-11 cursor-pointer rounded-xl bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#262626]"
+                    >
+                      Find
+                    </button>
+                  </div>
+
+                  {lookupError && (
+                    <p className="text-xs font-medium text-[#dc2626]">
+                      {lookupError}
+                    </p>
+                  )}
+
+                  {activeCustomer && (
+                    <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4">
+                      <div>
+                        <p className="font-mono text-[10px] font-semibold text-[#6e6e6e] uppercase">
+                          Checked In Client
+                        </p>
+                        <p className="mt-0.5 text-sm font-semibold text-[#111111]">
+                          {activeCustomer.name} · {activeCustomer.code}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#6e6e6e]">
+                          Balance: {activeCustomer.points} pts
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setCounterStep(2)}
+                        className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#d97706]"
+                      >
+                        Next: Select Service →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : counterStep === 2 ? (
+                /* STEP 2 OF 3: SELECT SERVICE & PAYMENT METHOD */
+                <div className="form-switch-anim rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
+                        Step 2 of 3 · {activeCustomer?.name}
+                      </p>
+                      <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                        Select Services Performed (Auto Total)
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCounterStep(1)}
+                      className="cursor-pointer rounded-xl border border-[#e5e5e5] px-3 py-1.5 text-xs font-medium text-[#525252] hover:text-[#111111]"
+                    >
+                      ← Back
+                    </button>
                   </div>
 
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -845,7 +846,6 @@ export function BarberPortal() {
                     })}
                   </div>
 
-                  {/* Redemption Toggle */}
                   <button
                     type="button"
                     disabled={!canRedeem || selectedItems.length === 0}
@@ -869,7 +869,6 @@ export function BarberPortal() {
                     </span>
                   </button>
 
-                  {/* Payment Method */}
                   <div className="grid grid-cols-3 gap-2.5">
                     {(["Cash", "Mobile Money", "Card"] as const).map(
                       (method) => (
@@ -889,28 +888,101 @@ export function BarberPortal() {
                     )}
                   </div>
 
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#ececec] pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#ececec] pt-4">
                     <div>
-                      <p className="text-xs text-[#6e6e6e]">
-                        Total · +{pointsEarned} pts · +MWK{" "}
-                        {commissionEarnedMwk.toLocaleString()} commission
-                      </p>
+                      <p className="text-xs text-[#6e6e6e]">Calculated Total</p>
                       <p className="font-mono text-2xl font-semibold text-[#111111]">
                         MWK {finalTotal.toLocaleString()}
                       </p>
                     </div>
                     <button
                       type="button"
-                      disabled={!activeCustomer || selectedItems.length === 0}
-                      onClick={() => setConfirmSaleOpen(true)}
-                      className="min-h-12 cursor-pointer rounded-xl bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-40"
+                      disabled={selectedItems.length === 0}
+                      onClick={() => setCounterStep(3)}
+                      className="min-h-11 cursor-pointer rounded-xl bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#d97706] disabled:opacity-40"
                     >
-                      Confirm Counter Sale
+                      Next: Review &amp; Confirm →
                     </button>
                   </div>
                 </div>
+              ) : (
+                /* STEP 3 OF 3: REVIEW & CONFIRM TRANSACTION */
+                <div className="form-switch-anim rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
+                        Step 3 of 3
+                      </p>
+                      <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                        Confirm Transaction &amp; Credit Points
+                      </h2>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCounterStep(2)}
+                      className="cursor-pointer rounded-xl border border-[#e5e5e5] px-3 py-1.5 text-xs font-medium text-[#525252] hover:text-[#111111]"
+                    >
+                      ← Edit Services
+                    </button>
+                  </div>
+
+                  <div className="space-y-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs">
+                    <div className="flex justify-between">
+                      <span className="text-[#6e6e6e]">Customer</span>
+                      <span className="font-semibold text-[#111111]">
+                        {activeCustomer?.name} ({activeCustomer?.code})
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#6e6e6e]">Services</span>
+                      <span className="text-right font-medium text-[#111111]">
+                        {selectedItems.map((s) => s.title).join(", ")}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#6e6e6e]">Payment Method</span>
+                      <span className="font-medium text-[#111111]">
+                        {payMethod}
+                      </span>
+                    </div>
+                    {discountMwk > 0 && (
+                      <div className="flex justify-between text-[#d97706]">
+                        <span>50-Pt Reward Applied</span>
+                        <span className="font-mono font-semibold">
+                          -MWK {discountMwk.toLocaleString()}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex justify-between">
+                      <span className="text-[#6e6e6e]">Points to Award</span>
+                      <span className="font-mono font-semibold text-[#111111]">
+                        +{pointsEarned} pts
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-[#6e6e6e]">Your 5% Commission</span>
+                      <span className="font-mono font-semibold text-[#d97706]">
+                        +MWK {commissionEarnedMwk.toLocaleString()}
+                      </span>
+                    </div>
+                    <div className="flex justify-between border-t border-[#e5e5e5] pt-3 text-sm font-semibold text-[#111111]">
+                      <span>Total Due</span>
+                      <span className="font-mono">
+                        MWK {finalTotal.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleConfirmSale}
+                    className="w-full cursor-pointer rounded-xl bg-[#111111] py-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
+                  >
+                    Confirm &amp; Complete Sale
+                  </button>
+                </div>
               )}
-            </>
+            </div>
           )}
 
           {/* ================= TAB 2: REGISTER WALK-IN + PHYSICAL CARD ================= */}
@@ -1098,8 +1170,8 @@ export function BarberPortal() {
               </div>
             </div>
           )}
-          {/* ================= TAB 5: ANALYTICS, GRAPHS, SCANS & CUTS MADE ================= */}
-          {tab === "analytics" && (
+          {/* ================= TAB 5: STATISTICS & PERFORMANCE GRAPHS ================= */}
+          {tab === "stats" && (
             <div className="space-y-5">
               {/* Top Metric Cards (Own Scope Only · SEC-06) */}
               <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
@@ -1379,6 +1451,57 @@ export function BarberPortal() {
               </div>
             </div>
           )}
+          {/* ================= TAB 6: DEDICATED PORTFOLIO (WITH CUSTOMER NAMES) ================= */}
+          {tab === "portfolio" && (
+            <div className="space-y-5">
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h1 className="text-base font-semibold text-[#111111]">
+                      Barber Portfolio — Cuts &amp; Serviced Clients ({signedBarber.name})
+                    </h1>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Each cut image is paired with the service performed and
+                      the client served.
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#fffbeb] px-3 py-1 font-mono text-[11px] font-semibold text-[#b45309]">
+                    {signedBarber.cuts.length} Signature Cuts
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                  {signedBarber.cuts.map((cut) => (
+                    <div
+                      key={cut.title}
+                      className="overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                        <Image
+                          src={cut.image}
+                          alt={`${cut.title} for ${cut.clientName ?? "Client"}`}
+                          fill
+                          sizes="260px"
+                          className="object-cover object-[50%_28%]"
+                        />
+                      </div>
+                      <div className="space-y-1 p-3.5 text-xs">
+                        <p className="truncate font-semibold text-[#111111]">
+                          {cut.title}
+                        </p>
+                        <p className="truncate font-medium text-[#d97706]">
+                          Client: {cut.clientName ?? "Walk-In Guest"}
+                        </p>
+                        <p className="font-mono text-[11px] text-[#6e6e6e]">
+                          {cut.service} · {cut.price}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </main>
       </div>
 
@@ -1395,6 +1518,16 @@ export function BarberPortal() {
               icon: <ScanIcon className="h-5 w-5" />,
             },
             {
+              id: "stats" as BarberTab,
+              label: "Stats",
+              icon: <BarChartIcon className="h-5 w-5" />,
+            },
+            {
+              id: "portfolio" as BarberTab,
+              label: "Portfolio",
+              icon: <ScissorsIcon className="h-5 w-5" />,
+            },
+            {
               id: "walkin" as BarberTab,
               label: "Walk-In",
               icon: <UserPlusIcon className="h-5 w-5" />,
@@ -1403,16 +1536,6 @@ export function BarberPortal() {
               id: "schedule" as BarberTab,
               label: "Chairs",
               icon: <CalendarIcon className="h-5 w-5" />,
-            },
-            {
-              id: "commission" as BarberTab,
-              label: "My 5%",
-              icon: <WalletIcon className="h-5 w-5" />,
-            },
-            {
-              id: "analytics" as BarberTab,
-              label: "Graphs",
-              icon: <BarChartIcon className="h-5 w-5" />,
             },
           ].map((item) => {
             const active = tab === item.id;
@@ -1506,50 +1629,6 @@ export function BarberPortal() {
             >
               Done
             </button>
-          </div>
-        </div>
-      )}
-
-      {/* Confirmation Modal: Confirm Counter Sale */}
-      {confirmSaleOpen && activeCustomer && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
-        >
-          <div className="w-full max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-6 shadow-2xl">
-            <h3 className="text-sm font-semibold text-[#111111]">
-              Confirm Counter Sale?
-            </h3>
-            <p className="mt-2 text-xs leading-relaxed text-[#6e6e6e]">
-              Record{" "}
-              <strong>
-                {selectedItems.map((s) => s.title).join(", ")}
-              </strong>{" "}
-              for {activeCustomer.name} at{" "}
-              <strong>MWK {finalTotal.toLocaleString()}</strong> ({payMethod})?
-              Credits +{pointsEarned} pts and +MWK{" "}
-              {commissionEarnedMwk.toLocaleString()} commission.
-            </p>
-            <div className="mt-5 flex justify-end gap-2.5">
-              <button
-                type="button"
-                onClick={() => setConfirmSaleOpen(false)}
-                className="cursor-pointer rounded-xl border border-[#e5e5e5] px-4 py-2 text-xs font-medium text-[#525252]"
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmSaleOpen(false);
-                  handleConfirmSale();
-                }}
-                className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white"
-              >
-                Confirm Sale
-              </button>
-            </div>
           </div>
         </div>
       )}

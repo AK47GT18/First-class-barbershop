@@ -28,7 +28,8 @@ import {
 } from "./PortalIcons";
 
 type CustomerTab =
-  | "home"
+  | "qr"
+  | "overview"
   | "points"
   | "book"
   | "feedback"
@@ -278,7 +279,7 @@ function parsePriceMwk(priceStr: string): number {
 }
 
 export function CustomerPortal() {
-  const [tab, setTab] = useState<CustomerTab>("home");
+  const [tab, setTab] = useState<CustomerTab>("qr");
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [points, setPoints] = useState(65);
   const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);
@@ -303,6 +304,7 @@ export function CustomerPortal() {
   const [newPin, setNewPin] = useState("");
   const [confirmPin, setConfirmPin] = useState("");
   const [pinMessage, setPinMessage] = useState("");
+  const [pinShake, setPinShake] = useState(0);
 
   const [feedbackBarber, setFeedbackBarber] = useState(MASTER_BARBERS[0].name);
   const [feedbackRating, setFeedbackRating] = useState(5);
@@ -389,10 +391,12 @@ export function CustomerPortal() {
     e.preventDefault();
     if (!/^\d{6}$/.test(newPin)) {
       setPinMessage("New PIN must be exactly 6 digits.");
+      setPinShake((s) => s + 1);
       return;
     }
     if (newPin !== confirmPin) {
       setPinMessage("New PIN and confirmation do not match.");
+      setPinShake((s) => s + 1);
       return;
     }
     setCurrentPin("");
@@ -497,7 +501,8 @@ export function CustomerPortal() {
             className="hidden items-center gap-1 rounded-full bg-[#f2f2f2] p-1 lg:flex"
           >
             {[
-              { id: "home" as CustomerTab, label: "Overview" },
+              { id: "qr" as CustomerTab, label: "QR Pass" },
+              { id: "overview" as CustomerTab, label: "Overview" },
               { id: "points" as CustomerTab, label: "Points & Invite" },
               { id: "book" as CustomerTab, label: "Book & Pay" },
               { id: "feedback" as CustomerTab, label: "Private Review" },
@@ -652,9 +657,13 @@ export function CustomerPortal() {
       </header>
 
       {/* Responsive Container: Centered single-column on mobile, 12-col split app on desktop */}
-      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-5 md:px-8 md:pt-8 lg:grid-cols-12">
-        {/* LEFT COLUMN (Persistent Digital QR Wallet Card on Desktop, Top Card on Mobile) */}
-        <aside className="space-y-4 lg:col-span-5 xl:col-span-4">
+      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-4 md:px-8 md:pt-8 lg:grid-cols-12">
+        {/* LEFT COLUMN (Persistent Digital QR Wallet Card on Desktop; hidden on mobile when on dedicated QR-only screen) */}
+        <aside
+          className={`space-y-4 lg:col-span-5 xl:col-span-4 ${
+            tab === "qr" ? "hidden lg:block" : ""
+          }`}
+        >
           <div className="overflow-hidden rounded-3xl bg-[#111111] p-6 text-white shadow-lg">
             {/* Greeting + Customer Badge */}
             <div className="flex items-center justify-between gap-3">
@@ -832,8 +841,56 @@ export function CustomerPortal() {
 
         {/* RIGHT COLUMN (Main Interactive Content) */}
         <main className="space-y-5 lg:col-span-7 xl:col-span-8">
-          {/* ================= TAB 1: HOME OVERVIEW ================= */}
-          {tab === "home" && (
+          {/* ================= DEFAULT TAB: DEDICATED QR CHECK-IN PASS (ZERO-SCROLL ON MOBILE) ================= */}
+          {tab === "qr" && (
+            <div className="flex min-h-[calc(100svh-165px)] flex-col items-center justify-center lg:min-h-0 lg:items-stretch">
+              <div className="w-full max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-6 text-center shadow-sm lg:max-w-none lg:p-8">
+                <div className="flex items-center justify-between border-b border-[#f0f0f0] pb-3.5 text-left">
+                  <div>
+                    <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
+                      Digital Check-In Pass
+                    </p>
+                    <p className="text-sm font-semibold text-[#111111]">
+                      {customerName}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#111111] px-3 py-1 font-mono text-xs font-semibold text-[#fbbf24]">
+                    {points} pts
+                  </span>
+                </div>
+
+                {/* Scannable QR Matrix */}
+                <div className="mx-auto my-5 grid h-44 w-44 grid-cols-7 gap-1.5 rounded-2xl border border-[#e5e5e5] bg-white p-3.5 shadow-2xs">
+                  {[
+                    1, 1, 1, 0, 1, 1, 1,
+                    1, 0, 1, 1, 1, 0, 1,
+                    1, 1, 1, 0, 1, 1, 1,
+                    0, 1, 0, 1, 0, 1, 0,
+                    1, 1, 1, 1, 0, 1, 1,
+                    1, 0, 1, 0, 1, 0, 1,
+                    1, 1, 1, 0, 1, 1, 1,
+                  ].map((on, i) => (
+                    <span
+                      key={i}
+                      className={`rounded-[2px] ${
+                        on ? "bg-[#111111]" : "bg-[#efefef]"
+                      }`}
+                    />
+                  ))}
+                </div>
+
+                <p className="font-mono text-base font-bold tracking-wider text-[#111111]">
+                  {customerCode}
+                </p>
+                <p className="mt-1 text-xs text-[#6e6e6e]">
+                  Show this QR code to your barber at check-in.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 2: OVERVIEW & STATS ================= */}
+          {tab === "overview" && (
             <>
               {/* 2-Column Promos & Rules Cards */}
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -1173,7 +1230,7 @@ export function CustomerPortal() {
             <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
               <div className="xl:col-span-7">
                 {bookingReceipt ? (
-                  <div className="form-switch-anim rounded-3xl bg-[#111111] p-5 text-white">
+                  <div className="celebrate-pop rounded-3xl bg-[#111111] p-5 text-white">
                     <div className="rounded-2xl bg-white p-6 text-[#111111]">
                       <div className="flex flex-col items-center border-b border-dashed border-[#d4d4d4] pb-4 text-center">
                         <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-white">
@@ -1241,7 +1298,7 @@ export function CustomerPortal() {
                         type="button"
                         onClick={() => {
                           setBookingReceipt(null);
-                          setTab("home");
+                          setTab("overview");
                         }}
                         className="flex-1 cursor-pointer rounded-xl bg-white py-2.5 text-xs font-semibold text-[#111111]"
                       >
@@ -1632,7 +1689,7 @@ export function CustomerPortal() {
               )}
 
               {feedbackDone ? (
-                <div className="form-switch-anim rounded-3xl border border-[#e5e5e5] bg-white p-8 text-center space-y-3">
+                <div className="celebrate-pop rounded-3xl border border-[#e5e5e5] bg-white p-8 text-center space-y-3">
                   <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-[#fbbc04]">
                     <CheckCircleIcon className="h-6 w-6" />
                   </span>
@@ -2018,7 +2075,12 @@ export function CustomerPortal() {
                   <h2 className="text-sm font-semibold text-[#111111]">
                     Change 6-Digit PIN &amp; 2FA (REG-09 / SEC)
                   </h2>
-                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                  <div
+                    key={`pin-${pinShake}`}
+                    className={`grid grid-cols-1 gap-2.5 sm:grid-cols-3 ${
+                      pinShake ? "input-shake" : ""
+                    }`}
+                  >
                     <input
                       type="password"
                       maxLength={6}
@@ -2168,13 +2230,13 @@ export function CustomerPortal() {
         <div className="mx-auto grid max-w-md grid-cols-5 items-center py-2 text-center">
           <button
             type="button"
-            onClick={() => setTab("home")}
+            onClick={() => setTab("overview")}
             className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
-              tab === "home" ? "text-[#111111]" : "text-[#8c8c8c]"
+              tab === "overview" ? "text-[#111111]" : "text-[#8c8c8c]"
             }`}
           >
             <HomeIcon className="h-5 w-5" />
-            <span>Home</span>
+            <span>Stats</span>
           </button>
 
           <button
@@ -2191,9 +2253,13 @@ export function CustomerPortal() {
           <div className="flex justify-center">
             <button
               type="button"
-              onClick={() => setQrModalOpen((p) => !p)}
-              aria-label="Toggle QR Card"
-              className="-mt-6 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#111111] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95"
+              onClick={() => setTab("qr")}
+              aria-label="QR Check-In Pass"
+              className={`-mt-6 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full shadow-lg ring-4 ring-white transition-transform active:scale-95 ${
+                tab === "qr"
+                  ? "bg-[#e58e1a] text-white"
+                  : "bg-[#111111] text-white"
+              }`}
             >
               <QrCodeIcon className="h-5 w-5" />
             </button>
@@ -2201,23 +2267,20 @@ export function CustomerPortal() {
 
           <button
             type="button"
-            onClick={() => setTab("alerts")}
-            className={`relative flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
-              tab === "alerts" ? "text-[#111111]" : "text-[#8c8c8c]"
+            onClick={() => setTab("book")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "book" ? "text-[#111111]" : "text-[#8c8c8c]"
             }`}
           >
-            <BellIcon className="h-5 w-5" />
-            <span>Alerts</span>
-            {unreadAlertCount > 0 && (
-              <span className="absolute top-0.5 right-3 h-2 w-2 rounded-full bg-[#e58e1a]" />
-            )}
+            <CalendarIcon className="h-5 w-5" />
+            <span>Book</span>
           </button>
 
           <button
             type="button"
             onClick={() => setTab("profile")}
             className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
-              tab === "profile" || tab === "feedback" || tab === "book"
+              tab === "profile" || tab === "feedback" || tab === "alerts"
                 ? "text-[#111111]"
                 : "text-[#8c8c8c]"
             }`}

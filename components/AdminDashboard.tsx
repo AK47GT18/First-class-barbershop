@@ -296,6 +296,17 @@ export function AdminDashboard() {
     aboutMessage:
       "From crisp VIP cuts and signature fades to soothing facial treatments and gentle kids cuts—every chair at TIMO FIRST CLASS delivers sharp, punctual craft.",
   });
+  const [contentTab, setContentTab] = useState<
+    "store" | "pricing" | "gallery"
+  >("store");
+  const [serviceImages, setServiceImages] = useState<Record<string, string>>({
+    s1: "/images/timo/vip-twist.webp",
+    s2: "/images/timo/basic-cut-1.webp",
+    s3: "/images/timo/cut-wash-1.webp",
+    s4: "/images/timo/kids-fade.webp",
+    s5: "/images/timo/facial-2.webp",
+    s6: "/images/timo/conditioning-1.webp",
+  });
   const [galleryItems, setGalleryItems] =
     useState<GalleryItem[]>(GALLERY_ITEMS);
   const [newGalleryTitle, setNewGalleryTitle] = useState("");
@@ -986,6 +997,28 @@ export function AdminDashboard() {
     });
   };
 
+  const handleServiceImageUpload = (
+    id: string,
+    name: string,
+    e: ChangeEvent<HTMLInputElement>
+  ) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setServiceImages((prev) => ({ ...prev, [id]: reader.result as string }));
+        appendAudit("SERVICE_IMAGE_UPDATED", `Updated catalog photo for ${name}`);
+        setAlertModal({
+          title: "Catalog Image Updated",
+          description: `Updated service photo for ${name}.`,
+          tone: "success",
+        });
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleGalleryPhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -1192,28 +1225,28 @@ export function AdminDashboard() {
         />
       )}
 
-      {/* Left Sidebar (Tasker clean light panel + TIMO Logo + Unique SVG Icons) */}
+      {/* Left Sidebar (Compact height so no scrollbar on desktop) */}
       <aside
-        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-[#eaeaea] bg-[#f7f7f7] p-4 transition-transform duration-300 lg:sticky lg:top-0 lg:h-[100svh] lg:translate-x-0 ${
+        className={`fixed inset-y-0 left-0 z-50 flex w-64 shrink-0 flex-col justify-between border-r border-[#eaeaea] bg-[#f7f7f7] p-3.5 transition-transform duration-300 lg:sticky lg:top-0 lg:h-[100svh] lg:translate-x-0 ${
           sidebarOpen ? "translate-x-0" : "-translate-x-full"
         }`}
       >
-        <div className="flex flex-col gap-5 overflow-y-auto">
+        <div className="flex flex-col gap-3">
           {/* Logo Header */}
-          <div className="flex items-center justify-between px-1 pt-1">
-            <div className="flex items-center gap-2.5">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
               <Image
                 src={SITE_INFO.logo}
                 alt="TIMO FIRST CLASS Logo"
-                width={32}
-                height={32}
-                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
+                width={28}
+                height={28}
+                className="h-7 w-7 rounded-full object-cover ring-1 ring-[#e5e5e5]"
               />
               <div>
-                <p className="text-xs font-semibold tracking-tight text-[#111111]">
+                <p className="text-[11px] font-semibold tracking-tight text-[#111111]">
                   TIMO FIRST CLASS
                 </p>
-                <p className="font-mono text-[10px] font-medium text-[#b45309]">
+                <p className="font-mono text-[9px] font-medium text-[#b45309]">
                   Admin Control
                 </p>
               </div>
@@ -1228,8 +1261,8 @@ export function AdminDashboard() {
             </button>
           </div>
 
-          {/* Nav Links — Unique SVG Icon Per Item */}
-          <nav aria-label="Admin sections" className="space-y-1">
+          {/* Nav Links — Readable Size */}
+          <nav aria-label="Admin sections" className="space-y-0.5">
             {NAV_ITEMS.map((item) => {
               const active = section === item.id;
               return (
@@ -1240,10 +1273,10 @@ export function AdminDashboard() {
                     setSection(item.id);
                     setSidebarOpen(false);
                   }}
-                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-all ${
+                  className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-[13px] transition-all ${
                     active
                       ? "border border-[#e5e5e5] bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
-                      : "font-medium text-[#6e6e6e] hover:bg-white/70 hover:text-[#111111]"
+                      : "font-medium text-[#525252] hover:bg-white/70 hover:text-[#111111]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
@@ -1267,36 +1300,35 @@ export function AdminDashboard() {
           </nav>
         </div>
 
-        {/* Bottom Card + User Profile */}
-        <div className="space-y-3 pt-4">
-          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fffbeb]/70 p-3.5 text-center shadow-2xs">
+        {/* Compact Bottom Card + User Profile */}
+        <div className="space-y-2 pt-2">
+          <div className="rounded-xl border border-[#e5e5e5] bg-[#fffbeb]/70 p-2.5 text-center shadow-2xs">
             <div className="flex items-center justify-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-[#e58e1a]" />
-              <p className="text-xs font-semibold text-[#111111]">
-                Online Checkout Live
+              <span className="h-1.5 w-1.5 rounded-full bg-[#e58e1a]" />
+              <p className="text-[11px] font-semibold text-[#111111]">
+                Checkout Live
               </p>
             </div>
-            <p className="mt-1 text-[11px] leading-snug text-[#6e6e6e]">
-              1,000 MWK = 1 Point ·{" "}
-              <span className="font-semibold text-[#b45309]">5% gold rate</span>
+            <p className="mt-0.5 text-[10px] text-[#6e6e6e]">
+              1,000 MWK = 1 pt · <span className="font-semibold text-[#b45309]">5%</span>
             </p>
-            <div className="mt-3 grid grid-cols-2 gap-1.5">
+            <div className="mt-2 grid grid-cols-2 gap-1">
               <Link
                 href="/portal"
-                className="rounded-xl border border-[#e5e5e5] bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+                className="rounded-lg border border-[#e5e5e5] bg-white py-1 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
               >
                 Customer
               </Link>
               <Link
                 href="/barber"
-                className="rounded-xl border border-[#e5e5e5] bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+                className="rounded-lg border border-[#e5e5e5] bg-white py-1 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
               >
                 Barber
               </Link>
             </div>
             <Link
               href="/"
-              className="mt-2 block w-full rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#d97706]"
+              className="mt-1.5 block w-full rounded-lg bg-[#111111] py-1.5 text-[10px] font-medium text-white transition-colors hover:bg-[#d97706]"
             >
               Public Website
             </Link>
@@ -1308,26 +1340,26 @@ export function AdminDashboard() {
               setSection("profile");
               setSidebarOpen(false);
             }}
-            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white"
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2 py-1 text-left transition-colors hover:bg-white"
           >
-            <div className="flex items-center gap-2.5 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
               {adminAvatarUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={adminAvatarUrl}
                   alt={adminName}
-                  className="h-8 w-8 shrink-0 rounded-full object-cover"
+                  className="h-7 w-7 shrink-0 rounded-full object-cover"
                 />
               ) : (
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
                   {adminInitials}
                 </span>
               )}
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#111111]">
+                <p className="truncate text-[11px] font-semibold text-[#111111]">
                   {adminName}
                 </p>
-                <p className="truncate text-[10px] font-medium text-[#b45309]">
+                <p className="truncate text-[9px] font-medium text-[#b45309]">
                   My Profile
                 </p>
               </div>
@@ -2345,26 +2377,55 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 5B. STORE CONTENT, PRICE LIST & IMAGE GALLERY (CFG-05) ================= */}
+          {/* ================= 5B. STORE CONTENT, PRICE CATALOG & GALLERY (TABBED CMS) ================= */}
           {section === "content" && (
-            <div className="space-y-6">
-              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-                {/* Store Identity, Location & Public Website Messaging */}
+            <div className="space-y-5">
+              {/* Sub-Tab Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e5e5] bg-white p-4 shadow-2xs">
+                <div>
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Store &amp; Website Content Manager (CFG-05)
+                  </h2>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Select a section below to edit store messages, cut pricing &amp;
+                    catalog photos, or the studio gallery.
+                  </p>
+                </div>
+                <div
+                  role="tablist"
+                  aria-label="Store content sections"
+                  className="flex flex-wrap gap-1.5 rounded-full bg-[#f2f2f2] p-1"
+                >
+                  {[
+                    { id: "store" as const, label: "Store & Messages" },
+                    { id: "pricing" as const, label: "Cut Catalog & Prices" },
+                    { id: "gallery" as const, label: "Gallery Manager" },
+                  ].map((t) => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={contentTab === t.id}
+                      onClick={() => setContentTab(t.id)}
+                      className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                        contentTab === t.id
+                          ? "bg-[#111111] text-white shadow-2xs"
+                          : "text-[#525252] hover:text-[#111111]"
+                      }`}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* TAB 1: Store Details & Public Messages */}
+              {contentTab === "store" && (
                 <form
                   onSubmit={handleSaveStoreContent}
-                  className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6"
+                  className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs"
                 >
-                  <div>
-                    <h2 className="text-sm font-semibold text-[#111111]">
-                      Store Details &amp; Public Website Messages (CFG-05)
-                    </h2>
-                    <p className="text-xs text-[#6e6e6e]">
-                      Manage shop name, address, hours, hero headline, and about
-                      description shown to visitors.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div className="space-y-1">
                       <label
                         htmlFor="cms-name"
@@ -2468,251 +2529,290 @@ export function AdminDashboard() {
                     />
                   </div>
 
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="cms-hero"
-                      className="text-xs font-medium text-[#111111]"
-                    >
-                      Home Welcome Message
-                    </label>
-                    <textarea
-                      id="cms-hero"
-                      rows={2}
-                      value={storeContent.heroMessage}
-                      onChange={(e) =>
-                        setStoreContent((p) => ({
-                          ...p,
-                          heroMessage: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
-                    />
-                  </div>
-
-                  <div className="space-y-1">
-                    <label
-                      htmlFor="cms-about"
-                      className="text-xs font-medium text-[#111111]"
-                    >
-                      About Page Message
-                    </label>
-                    <textarea
-                      id="cms-about"
-                      rows={2}
-                      value={storeContent.aboutMessage}
-                      onChange={(e) =>
-                        setStoreContent((p) => ({
-                          ...p,
-                          aboutMessage: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
-                  >
-                    Publish Store Info &amp; Messages
-                  </button>
-                </form>
-
-                {/* Live Price List Editor (MWK) */}
-                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
-                  <div>
-                    <h2 className="text-sm font-semibold text-[#111111]">
-                      Store Price List Editor (MWK)
-                    </h2>
-                    <p className="text-xs text-[#6e6e6e]">
-                      Edit prices shown immediately on the Public Website and
-                      Barber Counter.
-                    </p>
-                  </div>
-
-                  <div className="divide-y divide-[#f2f2f2]">
-                    {services.map((s) => (
-                      <div
-                        key={s.id}
-                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-hero"
+                        className="text-xs font-medium text-[#111111]"
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="truncate font-semibold text-[#111111]">
-                            {s.name}
-                          </p>
-                          <p className="text-[11px] text-[#6e6e6e]">
-                            {s.category} · {s.durationMin} min
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-[11px] text-[#6e6e6e]">
-                            MWK
-                          </span>
-                          <input
-                            type="number"
-                            aria-label={`Price for ${s.name}`}
-                            value={s.priceMwk}
-                            onChange={(e) =>
-                              handleUpdateServicePrice(
-                                s.id,
-                                Number(e.target.value) || 0
-                              )
-                            }
-                            className="h-8 w-24 rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-2 text-right font-mono font-semibold text-[#111111]"
-                          />
-                          <button
-                            type="button"
-                            onClick={() => toggleService(s.id)}
-                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-medium ${
-                              s.active
-                                ? "bg-[#111111] text-white"
-                                : "bg-[#efefef] text-[#6e6e6e]"
-                            }`}
-                          >
-                            {s.active ? "Live" : "Hidden"}
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                        Home Welcome Message
+                      </label>
+                      <textarea
+                        id="cms-hero"
+                        rows={3}
+                        value={storeContent.heroMessage}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            heroMessage: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-about"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        About Page Message
+                      </label>
+                      <textarea
+                        id="cms-about"
+                        rows={3}
+                        value={storeContent.aboutMessage}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            aboutMessage: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
+                      />
+                    </div>
                   </div>
 
-                  <button
-                    type="button"
-                    onClick={() => {
-                      appendAudit(
-                        "PRICE_LIST_PUBLISHED",
-                        `Synced ${services.filter((s) => s.active).length} active service prices`
-                      );
-                      setAlertModal({
-                        title: "Price List Synced",
-                        description:
-                          "Updated MWK prices are now active on the Public Website, Customer Booking, and Counter.",
-                        tone: "success",
-                      });
-                    }}
-                    className="w-full cursor-pointer rounded-xl border border-[#111111] bg-white py-2.5 text-xs font-semibold text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
-                  >
-                    Sync Price List Changes
-                  </button>
-                </div>
-              </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl bg-[#111111] px-6 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
+                    >
+                      Publish Store Info &amp; Messages
+                    </button>
+                  </div>
+                </form>
+              )}
 
-              {/* Image Gallery Manager (INF-05 / CFG-05) */}
-              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
-                <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* TAB 2: Cut Pricing Catalog & Service Images */}
+              {contentTab === "pricing" && (
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#111111]">
+                        Cut Pricing Catalog &amp; Service Images (MWK)
+                      </h3>
+                      <p className="text-xs text-[#6e6e6e]">
+                        Edit MWK prices, toggle visibility, or replace the
+                        catalog image for any cut.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        appendAudit(
+                          "PRICE_LIST_PUBLISHED",
+                          `Synced ${services.filter((s) => s.active).length} active service prices & catalog photos`
+                        );
+                        setAlertModal({
+                          title: "Catalog & Prices Synced",
+                          description:
+                            "Updated MWK prices and cut catalog photos are live across the website and counter.",
+                          tone: "success",
+                        });
+                      }}
+                      className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d97706]"
+                    >
+                      Sync Catalog Changes
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                    {services.map((s) => {
+                      const imgSrc =
+                        serviceImages[s.id] ?? "/images/timo/vip-twist.webp";
+                      return (
+                        <div
+                          key={s.id}
+                          className="flex flex-col justify-between overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                        >
+                          <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img
+                              src={imgSrc}
+                              alt={s.name}
+                              className="h-full w-full object-cover object-[50%_28%]"
+                            />
+                            <label className="absolute right-2.5 bottom-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-black/80 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-xs hover:bg-[#d97706]">
+                              <CameraIcon className="h-3.5 w-3.5" />
+                              <span>Change Photo</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                onChange={(e) =>
+                                  handleServiceImageUpload(s.id, s.name, e)
+                                }
+                                className="sr-only"
+                              />
+                            </label>
+                          </div>
+
+                          <div className="space-y-3 p-4 text-xs">
+                            <div className="flex items-center justify-between gap-2">
+                              <div>
+                                <p className="font-semibold text-[#111111]">
+                                  {s.name}
+                                </p>
+                                <p className="text-[11px] text-[#6e6e6e]">
+                                  {s.category} · {s.durationMin} min
+                                </p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => toggleService(s.id)}
+                                className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-medium ${
+                                  s.active
+                                    ? "bg-[#111111] text-white"
+                                    : "bg-[#efefef] text-[#6e6e6e]"
+                                }`}
+                              >
+                                {s.active ? "Live" : "Hidden"}
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between gap-2 border-t border-[#e5e5e5] pt-2.5">
+                              <span className="font-mono text-[11px] text-[#6e6e6e]">
+                                Price (MWK)
+                              </span>
+                              <input
+                                type="number"
+                                aria-label={`Price for ${s.name}`}
+                                value={s.priceMwk}
+                                onChange={(e) =>
+                                  handleUpdateServicePrice(
+                                    s.id,
+                                    Number(e.target.value) || 0
+                                  )
+                                }
+                                className="h-8 w-28 rounded-lg border border-[#e5e5e5] bg-white px-2.5 text-right font-mono font-semibold text-[#111111]"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3: Image Gallery Manager */}
+              {contentTab === "gallery" && (
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
                   <div>
-                    <h2 className="text-sm font-semibold text-[#111111]">
-                      Studio &amp; Cut Image Gallery Manager ({galleryItems.length} Photos)
-                    </h2>
+                    <h3 className="text-sm font-semibold text-[#111111]">
+                      Studio &amp; Cut Image Gallery Manager ({galleryItems.length}{" "}
+                      Photos)
+                    </h3>
                     <p className="text-xs text-[#6e6e6e]">
                       Upload cut photos or manage items visible in the public
                       Gallery &amp; Barber Portfolios.
                     </p>
                   </div>
-                </div>
 
-                <form
-                  onSubmit={handleAddGalleryItem}
-                  className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 sm:grid-cols-12"
-                >
-                  <div className="sm:col-span-3">
-                    <input
-                      type="text"
-                      value={newGalleryTitle}
-                      onChange={(e) => setNewGalleryTitle(e.target.value)}
-                      placeholder="Photo title (e.g. Executive Fade)"
-                      aria-label="New gallery photo title"
-                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
-                    />
-                  </div>
-                  <div className="sm:col-span-2">
-                    <select
-                      value={newGalleryCategory}
-                      onChange={(e) =>
-                        setNewGalleryCategory(
-                          e.target.value as GalleryItem["category"]
-                        )
-                      }
-                      aria-label="Gallery category"
-                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
-                    >
-                      <option value="VIP & Basic Cuts">VIP &amp; Basic Cuts</option>
-                      <option value="Treatments">Treatments</option>
-                      <option value="The Studio">The Studio</option>
-                    </select>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <select
-                      value={newGalleryBarber}
-                      onChange={(e) => setNewGalleryBarber(e.target.value)}
-                      aria-label="Gallery barber"
-                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
-                    >
-                      {MASTER_BARBERS.map((b) => (
-                        <option key={b.id} value={b.name}>
-                          {b.name}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-3 flex gap-2">
-                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs font-medium text-[#111111] hover:border-[#111111]">
-                      <CameraIcon className="h-3.5 w-3.5" />
-                      <span>Upload Image</span>
+                  <form
+                    onSubmit={handleAddGalleryItem}
+                    className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 sm:grid-cols-12"
+                  >
+                    <div className="sm:col-span-3">
                       <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handleGalleryPhotoUpload}
-                        className="sr-only"
+                        type="text"
+                        value={newGalleryTitle}
+                        onChange={(e) => setNewGalleryTitle(e.target.value)}
+                        placeholder="Photo title (e.g. Executive Fade)"
+                        aria-label="New gallery photo title"
+                        className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
                       />
-                    </label>
-                  </div>
-                  <div className="sm:col-span-2">
-                    <button
-                      type="submit"
-                      className="h-9 w-full cursor-pointer rounded-xl bg-[#111111] text-xs font-semibold text-white hover:bg-[#d97706]"
-                    >
-                      + Add Photo
-                    </button>
-                  </div>
-                </form>
-
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-                  {galleryItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className="group overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
-                    >
-                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={item.image}
-                          alt={item.title}
-                          className="h-full w-full object-cover object-[50%_28%]"
-                        />
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleRemoveGalleryItem(item.id, item.title)
-                          }
-                          aria-label={`Remove ${item.title}`}
-                          className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/75 p-1.5 text-white opacity-90 transition-opacity hover:bg-[#dc2626]"
-                        >
-                          <CloseIcon className="h-3 w-3" />
-                        </button>
-                      </div>
-                      <div className="p-2.5 text-xs">
-                        <p className="truncate font-semibold text-[#111111]">
-                          {item.title}
-                        </p>
-                        <p className="truncate text-[10px] text-[#6e6e6e]">
-                          {item.category} · {item.barber}
-                        </p>
-                      </div>
                     </div>
-                  ))}
+                    <div className="sm:col-span-2">
+                      <select
+                        value={newGalleryCategory}
+                        onChange={(e) =>
+                          setNewGalleryCategory(
+                            e.target.value as GalleryItem["category"]
+                          )
+                        }
+                        aria-label="Gallery category"
+                        className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
+                      >
+                        <option value="VIP & Basic Cuts">
+                          VIP &amp; Basic Cuts
+                        </option>
+                        <option value="Treatments">Treatments</option>
+                        <option value="The Studio">The Studio</option>
+                      </select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <select
+                        value={newGalleryBarber}
+                        onChange={(e) => setNewGalleryBarber(e.target.value)}
+                        aria-label="Gallery barber"
+                        className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
+                      >
+                        {MASTER_BARBERS.map((b) => (
+                          <option key={b.id} value={b.name}>
+                            {b.name}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="sm:col-span-3 flex gap-2">
+                      <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs font-medium text-[#111111] hover:border-[#111111]">
+                        <CameraIcon className="h-3.5 w-3.5" />
+                        <span>Upload Image</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleGalleryPhotoUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <button
+                        type="submit"
+                        className="h-9 w-full cursor-pointer rounded-xl bg-[#111111] text-xs font-semibold text-white hover:bg-[#d97706]"
+                      >
+                        + Add Photo
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                    {galleryItems.map((item) => (
+                      <div
+                        key={item.id}
+                        className="group overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                      >
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                          {/* eslint-disable-next-line @next/next/no-img-element */}
+                          <img
+                            src={item.image}
+                            alt={item.title}
+                            className="h-full w-full object-cover object-[50%_28%]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleRemoveGalleryItem(item.id, item.title)
+                            }
+                            aria-label={`Remove ${item.title}`}
+                            className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/75 p-1.5 text-white opacity-90 transition-opacity hover:bg-[#dc2626]"
+                          >
+                            <CloseIcon className="h-3 w-3" />
+                          </button>
+                        </div>
+                        <div className="p-2.5 text-xs">
+                          <p className="truncate font-semibold text-[#111111]">
+                            {item.title}
+                          </p>
+                          <p className="truncate text-[10px] text-[#6e6e6e]">
+                            {item.category} · {item.barber}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 

@@ -168,7 +168,10 @@ export function BarberShowcase({ barbers }: { barbers: Barber[] }) {
                       <p className="text-sm font-semibold text-[#111111]">
                         {cut.title}
                       </p>
-                      <p className="text-xs text-[#6e6e6e]">{cut.service}</p>
+                      <p className="text-xs text-[#6e6e6e]">
+                        {cut.service}
+                        {cut.clientName ? ` · Client: ${cut.clientName}` : ""}
+                      </p>
                     </div>
                     <span className="font-mono text-xs font-semibold text-[#111111]">
                       {cut.price}

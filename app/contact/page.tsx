@@ -124,23 +124,34 @@ export default function ContactPage() {
           </p>
         </div>
       </Reveal>
+      </div>
 
-      {/* Compact Full-Width Location Map & Directions Section */}
-      <Reveal className="pb-4">
-        <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#e5e5e5] bg-[#f7f7f7] lg:grid-cols-12">
-          {/* Embedded Map Filling Height Cleanly */}
-          <div className="relative h-[220px] w-full bg-[#e5e5e5] sm:h-[250px] lg:col-span-8 lg:h-[260px]">
+      {/* Full-Bleed Map & Directions Section Joining Seamlessly Into Pre-Footer */}
+      <section className="w-full border-t border-[#e5e5e5] bg-[#f7f7f7]">
+        <div className="grid grid-cols-1 lg:grid-cols-12">
+          {/* Full-Color Map with Visible Location Pin */}
+          <div className="relative h-[240px] w-full bg-[#e5e5e5] lg:col-span-8 lg:h-[260px]">
             <iframe
               title="TIMO FIRST CLASS Barber Shop Location — Chirimba along M1 Road, Lunzu Stage, Blantyre"
-              src="https://maps.google.com/maps?q=Chirimba%20M1%20Road%20Lunzu%20Stage%20Blantyre%20Malawi&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              src="https://maps.google.com/maps?q=-15.7367,34.9964(TIMO%20FIRST%20CLASS%20Barber%20Shop%20-%20Chirimba%20M1%20Road%20Lunzu%20Stage)&t=&z=16&ie=UTF8&iwloc=B&output=embed"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
-              className="h-full w-full border-0 grayscale contrast-110"
+              className="h-full w-full border-0"
             />
+
+            {/* Visible Floating Pin Badge on Map */}
+            <div className="pointer-events-none absolute top-1/2 left-1/2 flex -translate-x-1/2 -translate-y-full flex-col items-center">
+              <div className="pin-pulse flex items-center gap-1.5 rounded-full bg-[#111111] px-3 py-1.5 text-[11px] font-semibold text-white shadow-lg ring-2 ring-white">
+                <span className="h-2 w-2 rounded-full bg-[#e58e1a]" />
+                <span>TIMO FIRST CLASS · Lunzu Stage</span>
+              </div>
+              <span className="h-3 w-0.5 bg-[#111111]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-[#e58e1a] ring-2 ring-white shadow" />
+            </div>
           </div>
 
           {/* Directions Panel */}
-          <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-4">
+          <div className="flex flex-col justify-between gap-4 border-t border-[#e5e5e5] px-6 py-6 lg:col-span-4 lg:border-t-0 lg:border-l">
             <div className="space-y-2">
               <p className="font-mono text-[11px] font-semibold tracking-wider text-[#d97706] uppercase">
                 Location &amp; Directions
@@ -157,7 +168,7 @@ export default function ContactPage() {
 
             <div className="flex flex-wrap items-center gap-3">
               <a
-                href="https://www.google.com/maps/dir/?api=1&destination=Chirimba+M1+Road+Lunzu+Stage+Blantyre+Malawi"
+                href="https://www.google.com/maps/dir/?api=1&destination=-15.7367,34.9964"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
@@ -171,11 +182,10 @@ export default function ContactPage() {
             </div>
           </div>
         </div>
-      </Reveal>
-      </div>
+      </section>
 
       {/* Pre-Footer CTA (Full-bleed section) */}
-      <section className="w-full bg-[#f7f7f7]">
+      <section className="w-full border-t border-[#e5e5e5] bg-[#f7f7f7]">
         <Reveal>
           <div className="mx-auto grid w-full max-w-[1400px] grid-cols-1 gap-10 px-4 py-14 md:grid-cols-12 md:items-center md:px-8 md:py-20">
             <div className="flex flex-col justify-between gap-6 md:col-span-6">

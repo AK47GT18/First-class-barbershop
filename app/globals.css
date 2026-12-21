@@ -471,3 +471,38 @@ dialog.editorial-dialog[open]::backdrop {
   border: 0;
   white-space: nowrap;
 }
+
+@keyframes celebratePop {
+  0% {
+    opacity: 0;
+    transform: scale(0.92) translateY(10px);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.02) translateY(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+.celebrate-pop {
+  animation: celebratePop 0.48s var(--ease-editorial) both;
+}
+
+@keyframes pinPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(229, 142, 26, 0.55);
+  }
+  55% {
+    transform: scale(1.06);
+    box-shadow: 0 0 0 12px rgba(229, 142, 26, 0);
+  }
+}
+
+.pin-pulse {
+  animation: pinPulse 2.2s ease-out infinite;
+}
