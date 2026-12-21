@@ -1337,6 +1337,112 @@ export function CustomerPortal() {
           {/* ================= TAB 2: POINTS, REWARDS & INVITE ================= */}
           {tab === "points" && (
             <div className="space-y-5">
+              {/* Redeem Points & Rewards Catalog (LOY-04 / LOY-05) */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f0] pb-4">
+                  <div>
+                    <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
+                      Redeem Points (LOY-05)
+                    </p>
+                    <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
+                      Available Rewards &amp; Vouchers
+                    </h2>
+                  </div>
+                  <div className="flex items-center gap-2 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white">
+                    <span>Balance:</span>
+                    <span className="font-mono text-[#fbbf24]">{points} pts</span>
+                  </div>
+                </div>
+
+                <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  {[
+                    {
+                      id: "rew-50pct",
+                      title: "50% Off One Service",
+                      desc: "Apply at the counter on any VIP, Basic, or Treatment service.",
+                      cost: 50,
+                      code: "TIMO-50PCT",
+                    },
+                    {
+                      id: "rew-facial",
+                      title: "Free Facial Scrub Add-On",
+                      desc: "Deep-cleansing hot towel scrub paired with your next cut.",
+                      cost: 35,
+                      code: "TIMO-SCRUB",
+                    },
+                    {
+                      id: "rew-gift",
+                      title: "MWK 5,000 Gift Voucher",
+                      desc: "Shareable studio credit valid for cuts, wash, or treatments.",
+                      cost: 60,
+                      code: "TIMO-GIFT5K",
+                    },
+                  ].map((reward) => {
+                    const eligible = points >= reward.cost;
+                    return (
+                      <div
+                        key={reward.id}
+                        className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-[#fafafa] p-4"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-mono text-xs font-bold text-[#d97706]">
+                              {reward.cost} pts
+                            </span>
+                            <span
+                              className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                                eligible
+                                  ? "bg-[#111111] text-white"
+                                  : "bg-[#ececec] text-[#6e6e6e]"
+                              }`}
+                            >
+                              {eligible
+                                ? "Ready"
+                                : `Need ${reward.cost - points} more`}
+                            </span>
+                          </div>
+                          <p className="mt-2 text-sm font-semibold text-[#111111]">
+                            {reward.title}
+                          </p>
+                          <p className="mt-1 text-xs leading-relaxed text-[#6e6e6e]">
+                            {reward.desc}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          disabled={!eligible}
+                          onClick={() => {
+                            if (points < reward.cost) return;
+                            setPoints((prev) => Math.max(0, prev - reward.cost));
+                            setLedger((prev) => [
+                              {
+                                id: `l-${Date.now()}`,
+                                date: "Today",
+                                title: `Redeemed: ${reward.title} (${reward.code})`,
+                                delta: -reward.cost,
+                                type: "spent",
+                              },
+                              ...prev,
+                            ]);
+                            pushToast({
+                              title: "Reward Redeemed",
+                              message: `${reward.title} unlocked! Show code ${reward.code} at the counter.`,
+                              tone: "gold",
+                            });
+                          }}
+                          className="mt-4 w-full cursor-pointer rounded-xl bg-[#111111] py-2 text-xs font-semibold text-white transition-colors hover:bg-[#262626] disabled:cursor-not-allowed disabled:bg-[#d4d4d4] disabled:text-[#737373]"
+                        >
+                          {eligible
+                            ? `Redeem ${reward.cost} pts`
+                            : `Locked (${reward.cost} pts)`}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 {/* Complete Points Rules Card */}
                 <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3">

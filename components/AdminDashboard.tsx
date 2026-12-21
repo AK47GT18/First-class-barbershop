@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   INITIAL_AUDIT_LOG,
   INITIAL_BOOKINGS,
@@ -281,6 +281,11 @@ export function AdminDashboard() {
   // Form states
   const [newServiceName, setNewServiceName] = useState("");
   const [newServicePrice, setNewServicePrice] = useState("");
+  const [newServiceCategory, setNewServiceCategory] = useState<
+    "Cuts & Styling" | "Treatments" | "New Package" | "Add-On" | "Gift Card"
+  >("Cuts & Styling");
+  const [newServiceDuration, setNewServiceDuration] = useState("45");
+  const [catalogFilter, setCatalogFilter] = useState<string>("All");
   const [newExpenseCat, setNewExpenseCat] = useState("Supplies & Blades");
   const [newExpenseNote, setNewExpenseNote] = useState("");
   const [newExpenseAmount, setNewExpenseAmount] = useState("");
@@ -754,18 +759,25 @@ export function AdminDashboard() {
     const item: AdminService = {
       id: `s-${Date.now()}`,
       name: newServiceName.trim(),
-      category: "Cuts & Styling",
+      category: newServiceCategory,
       priceMwk: price,
-      durationMin: 45,
+      durationMin:
+        newServiceCategory === "Gift Card"
+          ? 0
+          : Number(newServiceDuration) || 45,
       active: true,
       soldCount: 0,
     };
     setServices((prev) => [item, ...prev]);
-    appendAudit("SERVICE_ADDED", `${item.name} (${formatMwk(item.priceMwk)})`);
+    appendAudit(
+      "SERVICE_ADDED",
+      `${item.category}: ${item.name} (${formatMwk(item.priceMwk)})`
+    );
     setNewServiceName("");
     setNewServicePrice("");
+    setNewServiceDuration("45");
     setAlertModal({
-      title: "Service Added",
+      title: `${newServiceCategory} Added`,
       description: `${item.name} (${formatMwk(item.priceMwk)}) is now live on the Public Website and Barber Counter.`,
       tone: "success",
     });
@@ -2501,11 +2513,11 @@ export function AdminDashboard() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h3 className="text-sm font-semibold text-[#111111]">
-                        Cut Pricing Catalog &amp; Service Images (MWK)
+                        Services, Packages, Add-Ons &amp; Gift Cards (MWK)
                       </h3>
                       <p className="text-xs text-[#6e6e6e]">
-                        Add new services, edit MWK prices, toggle visibility, or
-                        replace catalog photos.
+                        Add new cuts, grooming packages, add-ons, or gift cards,
+                        edit MWK prices, toggle visibility, or replace catalog photos.
                       </p>
                     </div>
                     <button
@@ -2530,32 +2542,97 @@ export function AdminDashboard() {
 
                   <form
                     onSubmit={handleAddService}
-                    className="flex flex-wrap gap-2 rounded-2xl border border-[#ececec] bg-[#fafafa] p-3"
+                    className="grid grid-cols-1 gap-2 rounded-2xl border border-[#ececec] bg-[#fafafa] p-3 sm:grid-cols-12"
                   >
+                    <select
+                      aria-label="Catalog item type"
+                      value={newServiceCategory}
+                      onChange={(e) =>
+                        setNewServiceCategory(
+                          e.target.value as
+                            | "Cuts & Styling"
+                            | "Treatments"
+                            | "New Package"
+                            | "Add-On"
+                            | "Gift Card"
+                        )
+                      }
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs font-medium text-[#111111] focus:outline-none sm:col-span-3"
+                    >
+                      <option value="Cuts & Styling">Cuts &amp; Styling</option>
+                      <option value="Treatments">Treatments</option>
+                      <option value="New Package">New Package</option>
+                      <option value="Add-On">Add-On</option>
+                      <option value="Gift Card">Gift Card</option>
+                    </select>
                     <input
                       type="text"
                       value={newServiceName}
                       onChange={(e) => setNewServiceName(e.target.value)}
-                      placeholder="Add new cut or treatment name..."
-                      className="h-9 flex-1 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs focus:outline-none"
+                      placeholder={
+                        newServiceCategory === "Gift Card"
+                          ? "e.g. TIMO Gold Gift Card..."
+                          : newServiceCategory === "New Package"
+                            ? "e.g. Executive Grooming Bundle..."
+                            : "Add new cut, package, or add-on name..."
+                      }
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs focus:outline-none sm:col-span-4"
                     />
                     <input
                       type="number"
                       value={newServicePrice}
                       onChange={(e) => setNewServicePrice(e.target.value)}
                       placeholder="Price (MWK)"
-                      className="h-9 w-32 rounded-xl border border-[#e5e5e5] bg-white px-3 font-mono text-xs focus:outline-none"
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 font-mono text-xs focus:outline-none sm:col-span-2"
+                    />
+                    <input
+                      type="number"
+                      value={newServiceDuration}
+                      onChange={(e) => setNewServiceDuration(e.target.value)}
+                      placeholder="Mins"
+                      disabled={newServiceCategory === "Gift Card"}
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 font-mono text-xs disabled:opacity-50 focus:outline-none sm:col-span-1"
                     />
                     <button
                       type="submit"
-                      className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d97706]"
+                      className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d97706] sm:col-span-2"
                     >
-                      + Add Service
+                      + Add Item
                     </button>
                   </form>
 
+                  <div className="flex flex-wrap items-center gap-2">
+                    {[
+                      "All",
+                      "Cuts & Styling",
+                      "Treatments",
+                      "New Package",
+                      "Add-On",
+                      "Gift Card",
+                    ].map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCatalogFilter(cat)}
+                        className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium transition-colors ${
+                          catalogFilter === cat
+                            ? "bg-[#111111] text-white"
+                            : "border border-[#e5e5e5] bg-white text-[#525252] hover:text-[#111111]"
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    {services.map((s) => {
+                    {services
+                      .filter(
+                        (s) =>
+                          catalogFilter === "All" ||
+                          s.category === catalogFilter
+                      )
+                      .map((s) => {
                       const imgSrc =
                         serviceImages[s.id] ?? "/images/timo/vip-twist.webp";
                       return (
