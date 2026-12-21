@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   INITIAL_AUDIT_LOG,
@@ -201,7 +202,22 @@ function getInitials(name: string) {
 }
 
 export function AdminDashboard() {
+  const router = useRouter();
   const [section, setSection] = useState<SectionId>("dashboard");
+  const [notifMenuOpen, setNotifMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [notifReadIds, setNotifReadIds] = useState<string[]>([]);
+
+  const handleLogout = () => {
+    try {
+      window.sessionStorage.removeItem("timo_admin_section");
+      window.localStorage.removeItem("timo_admin_section");
+      window.sessionStorage.removeItem("timo_auth_return");
+    } catch {
+      // ignore
+    }
+    router.push("/signup?mode=signin");
+  };
 
   useEffect(() => {
     try {
@@ -1464,34 +1480,218 @@ export function AdminDashboard() {
                 className="h-9 w-56 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111] placeholder:text-[#8c8c8c] focus:border-[#111111] focus:bg-white focus:outline-none md:w-64"
               />
             </div>
-            <button
-              type="button"
-              onClick={() => setAlertsDrawerOpen(true)}
-              aria-label="Open notifications drawer"
-              className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e5e5e5] bg-white text-[#111111] hover:bg-[#f7f7f7]"
-            >
-              <BellIcon className="h-4 w-4" />
-              {(lowStockCount > 0 || inactiveCustomersCount > 0) && (
-                <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
+            {/* Notifications Dropdown Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileMenuOpen(false);
+                  setNotifMenuOpen((prev) => !prev);
+                }}
+                aria-label="Open notifications menu"
+                aria-expanded={notifMenuOpen}
+                className="relative flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-[#e5e5e5] bg-white text-[#111111] hover:bg-[#f7f7f7]"
+              >
+                <BellIcon className="h-4 w-4" />
+                {(lowStockCount > 0 || inactiveCustomersCount > 0) && (
+                  <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
+                )}
+              </button>
+
+              {notifMenuOpen && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setNotifMenuOpen(false)}
+                    className="fixed inset-0 z-40"
+                  />
+                  <div
+                    role="menu"
+                    aria-label="Admin notifications"
+                    className="fixed top-16 right-4 z-50 w-[calc(100vw-2rem)] max-w-sm rounded-3xl border border-[#e5e5e5] bg-white p-4 shadow-2xl sm:absolute sm:top-11 sm:right-0 sm:w-88"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#f0f0f0] pb-3">
+                      <p className="text-sm font-semibold text-[#111111]">
+                        Notifications
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setNotifReadIds(["n-stock", "n-inactive", "n-bookings"])
+                        }
+                        className="cursor-pointer text-[11px] font-medium text-[#d97706] hover:underline"
+                      >
+                        Read all
+                      </button>
+                    </div>
+
+                    <div className="max-h-72 divide-y divide-[#f2f2f2] overflow-y-auto py-1">
+                      {[
+                        {
+                          id: "n-stock",
+                          kind: "STOCK",
+                          title: `${lowStockCount} low-stock item${lowStockCount === 1 ? "" : "s"}`,
+                          body: "Blades or supplies reached reorder level.",
+                          target: "finance" as SectionId,
+                        },
+                        {
+                          id: "n-inactive",
+                          kind: "RETENTION",
+                          title: `${inactiveCustomersCount} inactive clients (30d+)`,
+                          body: "Target with a win-back promotion in Promotions.",
+                          target: "customers" as SectionId,
+                        },
+                        {
+                          id: "n-bookings",
+                          kind: "BOOKINGS",
+                          title: `${bookings.filter((b) => b.status === "Pending").length} pending booking hold(s)`,
+                          body: "Review live booking holds and confirmed chairs.",
+                          target: "bookings" as SectionId,
+                        },
+                      ].map((item) => {
+                        const unread = !notifReadIds.includes(item.id);
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              setNotifReadIds((prev) =>
+                                prev.includes(item.id) ? prev : [...prev, item.id]
+                              );
+                              setNotifMenuOpen(false);
+                              setSection(item.target);
+                            }}
+                            className="flex w-full cursor-pointer items-start gap-2.5 rounded-xl px-2 py-3 text-left transition-colors hover:bg-[#fafafa]"
+                          >
+                            <span
+                              className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${
+                                unread ? "bg-[#e58e1a]" : "bg-[#d4d4d4]"
+                              }`}
+                            />
+                            <div className="min-w-0 flex-1">
+                              <span className="font-mono text-[10px] font-semibold text-[#6e6e6e]">
+                                {item.kind}
+                              </span>
+                              <p className="mt-0.5 truncate text-xs font-semibold text-[#111111]">
+                                {item.title}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                                {item.body}
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="border-t border-[#f0f0f0] pt-3">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNotifMenuOpen(false);
+                          setAlertsDrawerOpen(true);
+                        }}
+                        className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white hover:bg-[#262626]"
+                      >
+                        Open Full Alerts Drawer
+                      </button>
+                    </div>
+                  </div>
+                </>
               )}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSection("profile")}
-              aria-label="Open admin profile"
-              className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]"
-            >
-              {adminAvatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={adminAvatarUrl}
-                  alt={adminName}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                adminInitials
+            </div>
+
+            {/* Admin Profile Dropdown Menu */}
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => {
+                  setNotifMenuOpen(false);
+                  setProfileMenuOpen((prev) => !prev);
+                }}
+                aria-label="Open admin profile menu"
+                aria-expanded={profileMenuOpen}
+                className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]"
+              >
+                {adminAvatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={adminAvatarUrl}
+                    alt={adminName}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  adminInitials
+                )}
+              </button>
+
+              {profileMenuOpen && (
+                <>
+                  <div
+                    aria-hidden="true"
+                    onClick={() => setProfileMenuOpen(false)}
+                    className="fixed inset-0 z-40"
+                  />
+                  <div
+                    role="menu"
+                    aria-label="Admin profile menu"
+                    className="fixed top-16 right-4 z-50 w-64 rounded-3xl border border-[#e5e5e5] bg-white p-3 shadow-2xl sm:absolute sm:top-11 sm:right-0"
+                  >
+                    <div className="border-b border-[#f0f0f0] px-2 pb-3">
+                      <p className="text-sm font-semibold text-[#111111]">
+                        {adminName}
+                      </p>
+                      <p className="font-mono text-[10px] text-[#d97706] uppercase">
+                        Shop Administrator
+                      </p>
+                    </div>
+
+                    <div className="space-y-1 py-2">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setSection("profile");
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111111] hover:bg-[#fafafa]"
+                      >
+                        <span>My Profile &amp; Settings</span>
+                        <span className="text-[#8c8c8c]">→</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setProfileMenuOpen(false);
+                          setSection("audit");
+                        }}
+                        className="flex w-full cursor-pointer items-center justify-between rounded-xl px-2.5 py-2 text-left text-xs font-medium text-[#111111] hover:bg-[#fafafa]"
+                      >
+                        <span>Security Audit Log</span>
+                        <span className="text-[#8c8c8c]">→</span>
+                      </button>
+                      <Link
+                        href="/"
+                        onClick={() => setProfileMenuOpen(false)}
+                        className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium text-[#111111] hover:bg-[#fafafa]"
+                      >
+                        <span>Public Website</span>
+                        <span className="text-[#8c8c8c]">↗</span>
+                      </Link>
+                    </div>
+
+                    <div className="border-t border-[#f0f0f0] pt-2">
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full cursor-pointer rounded-xl bg-[#111111] py-2 text-xs font-semibold text-white transition-colors hover:bg-red-600"
+                      >
+                        Log Out
+                      </button>
+                    </div>
+                  </div>
+                </>
               )}
-            </button>
+            </div>
           </div>
         </header>
 

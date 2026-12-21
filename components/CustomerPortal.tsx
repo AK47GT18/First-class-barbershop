@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   MASTER_BARBERS,
@@ -283,7 +284,19 @@ function parsePriceMwk(priceStr: string): number {
 }
 
 export function CustomerPortal() {
+  const router = useRouter();
   const [tab, setTab] = useState<CustomerTab>("qr");
+
+  const handleLogout = () => {
+    try {
+      window.sessionStorage.removeItem("timo_portal_tab");
+      window.localStorage.removeItem("timo_portal_tab");
+      window.sessionStorage.removeItem("timo_auth_return");
+    } catch {
+      // ignore
+    }
+    router.push("/signup?mode=signin");
+  };
 
   useEffect(() => {
     try {
@@ -837,10 +850,17 @@ export function CustomerPortal() {
             </Link>
             <Link
               href="/"
-              className="rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#262626]"
+              className="rounded-full border border-[#e5e5e5] bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
             >
               Website
             </Link>
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="cursor-pointer rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600"
+            >
+              Log Out
+            </button>
           </div>
         </div>
       </header>
