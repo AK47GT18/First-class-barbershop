@@ -97,7 +97,9 @@ export function ContactForm() {
     setErrors(nextErrors);
 
     if (firstInvalid) {
-      document.getElementById(`contact-${firstInvalid}`)?.focus();
+      const el = document.getElementById(`contact-${firstInvalid}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
       return;
     }
 

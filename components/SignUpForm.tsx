@@ -219,7 +219,9 @@ export function SignUpForm() {
     setErrors(nextErrors);
 
     if (firstInvalidField) {
-      document.getElementById(`auth-${firstInvalidField}`)?.focus();
+      const el = document.getElementById(`auth-${firstInvalidField}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
       return;
     }
 

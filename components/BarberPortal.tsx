@@ -463,10 +463,62 @@ export function BarberPortal() {
     });
   };
 
+  const [walkMsg, setWalkMsg] = useState("");
+  const [walkErrors, setWalkErrors] = useState<{
+    name?: string;
+    phone?: string;
+    email?: string;
+  }>({});
+  const [walkShake, setWalkShake] = useState<Record<string, number>>({});
+
+  const validateWalkField = (
+    field: "name" | "phone" | "email",
+    val: string
+  ): string | undefined => {
+    const trimmed = val.trim();
+    if (field === "name" && trimmed.length < 2) {
+      return "Customer full name must be at least 2 characters.";
+    }
+    if (
+      field === "phone" &&
+      !/^(?:\+?265|0)[\s-]?(?:88|99|98|31|21)\d{7}$|^[+\d\s().-]{9,}$/.test(
+        trimmed
+      )
+    ) {
+      return "Enter a valid Malawian phone number (e.g. +265 999 000 000).";
+    }
+    if (
+      field === "email" &&
+      trimmed.length > 0 &&
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)
+    ) {
+      return "Enter a valid email address or leave blank.";
+    }
+    return undefined;
+  };
+
   const handleRegisterWalkIn = (e: FormEvent) => {
     e.preventDefault();
-    if (!walkName.trim() || walkPhone.trim().length < 7) {
-      setWalkMsg("Customer full name and a valid Malawian phone number are required.");
+    const nextErrors = {
+      name: validateWalkField("name", walkName),
+      phone: validateWalkField("phone", walkPhone),
+      email: validateWalkField("email", walkEmail),
+    };
+    setWalkErrors(nextErrors);
+    const firstKey = (["name", "phone", "email"] as const).find(
+      (k) => Boolean(nextErrors[k])
+    );
+    if (firstKey) {
+      setWalkShake((prev) => ({
+        ...prev,
+        ...(nextErrors.name ? { name: (prev.name ?? 0) + 1 } : {}),
+        ...(nextErrors.phone ? { phone: (prev.phone ?? 0) + 1 } : {}),
+        ...(nextErrors.email ? { email: (prev.email ?? 0) + 1 } : {}),
+      }));
+      const el = document.getElementById(`walk-${firstKey}`);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      setWalkMsg("");
       return;
     }
     const generatedCode = `FCB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
@@ -1103,14 +1155,33 @@ export function BarberPortal() {
                     Customer Full Name *
                   </label>
                   <input
+                    key={`walk-name-${walkShake.name ?? 0}`}
                     id="walk-name"
                     type="text"
-                    required
                     value={walkName}
-                    onChange={(e) => setWalkName(e.target.value)}
+                    aria-invalid={Boolean(walkErrors.name)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWalkName(val);
+                      if (walkErrors.name) {
+                        setWalkErrors((prev) => ({
+                          ...prev,
+                          name: validateWalkField("name", val),
+                        }));
+                      }
+                    }}
                     placeholder="e.g. Pemphero Nkhoma"
-                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    className={`h-11 w-full rounded-xl border bg-[#fafafa] px-3 text-xs focus:outline-none ${
+                      walkErrors.name
+                        ? "input-shake border-red-500 bg-red-50/40"
+                        : "border-[#e5e5e5] focus:border-[#111111]"
+                    }`}
                   />
+                  {walkErrors.name && (
+                    <p className="text-[11px] font-medium text-red-600">
+                      {walkErrors.name}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
@@ -1121,14 +1192,33 @@ export function BarberPortal() {
                     Malawian Phone Number *
                   </label>
                   <input
+                    key={`walk-phone-${walkShake.phone ?? 0}`}
                     id="walk-phone"
                     type="tel"
-                    required
                     value={walkPhone}
-                    onChange={(e) => setWalkPhone(e.target.value)}
+                    aria-invalid={Boolean(walkErrors.phone)}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setWalkPhone(val);
+                      if (walkErrors.phone) {
+                        setWalkErrors((prev) => ({
+                          ...prev,
+                          phone: validateWalkField("phone", val),
+                        }));
+                      }
+                    }}
                     placeholder="+265 999 000 000"
-                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    className={`h-11 w-full rounded-xl border bg-[#fafafa] px-3 text-xs focus:outline-none ${
+                      walkErrors.phone
+                        ? "input-shake border-red-500 bg-red-50/40"
+                        : "border-[#e5e5e5] focus:border-[#111111]"
+                    }`}
                   />
+                  {walkErrors.phone && (
+                    <p className="text-[11px] font-medium text-red-600">
+                      {walkErrors.phone}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -1141,13 +1231,33 @@ export function BarberPortal() {
                   <span className="font-normal text-[#6e6e6e]">(Optional)</span>
                 </label>
                 <input
+                  key={`walk-email-${walkShake.email ?? 0}`}
                   id="walk-email"
                   type="email"
                   value={walkEmail}
-                  onChange={(e) => setWalkEmail(e.target.value)}
+                  aria-invalid={Boolean(walkErrors.email)}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setWalkEmail(val);
+                    if (walkErrors.email) {
+                      setWalkErrors((prev) => ({
+                        ...prev,
+                        email: validateWalkField("email", val),
+                      }));
+                    }
+                  }}
                   placeholder="client@example.com (optional)"
-                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  className={`h-11 w-full rounded-xl border bg-[#fafafa] px-3 text-xs focus:outline-none ${
+                    walkErrors.email
+                      ? "input-shake border-red-500 bg-red-50/40"
+                      : "border-[#e5e5e5] focus:border-[#111111]"
+                  }`}
                 />
+                {walkErrors.email && (
+                  <p className="text-[11px] font-medium text-red-600">
+                    {walkErrors.email}
+                  </p>
+                )}
               </div>
 
               {walkMsg && (

@@ -306,6 +306,34 @@ export function AdminDashboard() {
   >("Cuts & Styling");
   const [newServiceDuration, setNewServiceDuration] = useState("45");
   const [catalogFilter, setCatalogFilter] = useState<string>("All");
+  const [adminFieldErrors, setAdminFieldErrors] = useState<
+    Record<string, string | undefined>
+  >({});
+  const [adminShakeFields, setAdminShakeFields] = useState<
+    Record<string, number>
+  >({});
+
+  const focusAndShakeAdminField = (
+    errorsMap: Record<string, string | undefined>,
+    orderedIds: string[]
+  ) => {
+    setAdminFieldErrors((prev) => ({ ...prev, ...errorsMap }));
+    const nextShakes: Record<string, number> = {};
+    for (const key of orderedIds) {
+      if (errorsMap[key]) {
+        nextShakes[key] = (adminShakeFields[key] ?? 0) + 1;
+      }
+    }
+    setAdminShakeFields((prev) => ({ ...prev, ...nextShakes }));
+    const firstInvalid = orderedIds.find((k) => Boolean(errorsMap[k]));
+    if (firstInvalid) {
+      const el = document.getElementById(firstInvalid);
+      el?.scrollIntoView({ behavior: "smooth", block: "center" });
+      el?.focus({ preventScroll: true });
+      return true;
+    }
+    return false;
+  };
   const [newExpenseCat, setNewExpenseCat] = useState("Supplies & Blades");
   const [newExpenseNote, setNewExpenseNote] = useState("");
   const [newExpenseAmount, setNewExpenseAmount] = useState("");
@@ -414,12 +442,23 @@ export function AdminDashboard() {
 
   const handleSaveAdminProfile = (e: FormEvent) => {
     e.preventDefault();
-    if (!adminName.trim() || !adminPhone.trim()) {
-      setAlertModal({
-        title: "Name & Phone Required",
-        description: "Admin full name and shop phone number cannot be empty.",
-        tone: "warning",
-      });
+    const errs: Record<string, string | undefined> = {
+      "adm-name":
+        adminName.trim().length < 2
+          ? "Admin full name must be at least 2 characters."
+          : undefined,
+      "adm-phone": !/^(?:\+?265|0)[\s-]?(?:88|99|98|31|21)\d{7}$|^[+\d\s().-]{9,}$/.test(
+        adminPhone.trim()
+      )
+        ? "Enter a valid phone number (e.g. +265 997 029 155)."
+        : undefined,
+      "adm-email":
+        adminEmail.trim().length > 0 &&
+        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail.trim())
+          ? "Enter a valid email address or leave blank."
+          : undefined,
+    };
+    if (focusAndShakeAdminField(errs, ["adm-name", "adm-phone", "adm-email"])) {
       return;
     }
     appendAudit(
@@ -767,13 +806,15 @@ export function AdminDashboard() {
   const handleAddService = (e: FormEvent) => {
     e.preventDefault();
     const price = Number(newServicePrice);
-    if (!newServiceName.trim() || !price || price <= 0) {
-      setAlertModal({
-        title: "Invalid Service Details",
-        description:
-          "Please provide both a valid service title and a price greater than 0 MWK.",
-        tone: "warning",
-      });
+    const errs: Record<string, string | undefined> = {
+      "svc-name":
+        newServiceName.trim().length < 2
+          ? "Enter a service, package, or gift card name (min 2 chars)."
+          : undefined,
+      "svc-price":
+        !price || price <= 0 ? "Enter a valid MWK price greater than 0." : undefined,
+    };
+    if (focusAndShakeAdminField(errs, ["svc-name", "svc-price"])) {
       return;
     }
     const item: AdminService = {
@@ -2183,7 +2224,86 @@ export function AdminDashboard() {
                 </p>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card List (Bookings) */}
+              <div className="space-y-3 md:hidden">
+                {bookings
+                  .filter(
+                    (b) =>
+                      (bookingFilter === "All" || b.status === bookingFilter) &&
+                      (!q ||
+                        b.customer.toLowerCase().includes(q) ||
+                        b.paymentRef.toLowerCase().includes(q))
+                  )
+                  .map((b) => (
+                    <div
+                      key={b.id}
+                      className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
+                            {getInitials(b.customer)}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-[#111111]">
+                              {b.customer}
+                            </p>
+                            <p className="text-[11px] text-[#6e6e6e]">
+                              {b.service} · {b.barber}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                            b.status === "Confirmed" || b.status === "Completed"
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#efefef] text-[#525252]"
+                          }`}
+                        >
+                          {b.status}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#eaeaea] pt-2.5 text-[11px]">
+                        <div>
+                          <span className="text-[#8c8c8c]">Slot</span>
+                          <p className="font-mono font-medium text-[#111111]">
+                            {b.slot}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[#8c8c8c]">Amount</span>
+                          <p className="font-mono font-semibold text-[#111111]">
+                            {formatMwk(b.amountMwk)}
+                          </p>
+                        </div>
+                        <div className="col-span-2 flex items-center justify-between text-[10px] text-[#6e6e6e]">
+                          <span>Ref: {b.paymentRef}</span>
+                          <span>Fee: {formatMwk(b.gatewayFeeMwk)}</span>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => requestBookingStatus(b, "Completed")}
+                          className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-2 text-[11px] font-medium text-[#111111] hover:bg-[#111111] hover:text-white"
+                        >
+                          Complete
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => requestBookingStatus(b, "No-Show")}
+                          className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-2 text-[11px] font-medium text-[#111111] hover:bg-[#111111] hover:text-white"
+                        >
+                          No-Show
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[680px] text-left text-xs">
                   <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                     <tr>
@@ -2292,7 +2412,75 @@ export function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card List (Customers) */}
+              <div className="space-y-3 md:hidden">
+                {customers
+                  .filter(
+                    (c) =>
+                      !q ||
+                      c.name.toLowerCase().includes(q) ||
+                      c.code.toLowerCase().includes(q) ||
+                      c.phone.includes(q)
+                  )
+                  .map((c) => (
+                    <div
+                      key={c.id}
+                      className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCustomerInspector(c)}
+                          className="flex cursor-pointer items-center gap-2.5 text-left"
+                        >
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
+                            {getInitials(c.name)}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-[#111111]">
+                              {c.name}
+                            </p>
+                            <p className="font-mono text-[11px] text-[#6e6e6e]">
+                              {c.code} · {c.phone}
+                            </p>
+                          </div>
+                        </button>
+                        <span className="shrink-0 rounded-full bg-[#111111] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#fbbf24]">
+                          {c.points} pts
+                        </span>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#eaeaea] pt-2.5 text-[11px] text-[#525252]">
+                        <span>{c.cardType}</span>
+                        <span>Last: {c.lastVisit}</span>
+                        {c.inactiveDays >= 30 && (
+                          <span className="rounded-full bg-[#e58e1a]/15 px-2 py-0.5 text-[10px] font-semibold text-[#c7740a]">
+                            30d+ Inactive
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openCustomerInspector(c)}
+                          className="flex-1 cursor-pointer rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white"
+                        >
+                          Manage
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => requestReplacementCard(c)}
+                          className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-2 text-[11px] font-medium text-[#111111]"
+                        >
+                          Replace Card
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[680px] text-left text-xs">
                   <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                     <tr>
@@ -2406,7 +2594,96 @@ export function AdminDashboard() {
                 </button>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card List (Staff & Commission) */}
+              <div className="space-y-3 md:hidden">
+                {staff.map((s) => {
+                  const comm = Math.round(
+                    (s.monthSalesMwk * rules.commissionPercent) / 100
+                  );
+                  const meta = staffScheduleMap[s.id];
+                  return (
+                    <div
+                      key={s.id}
+                      className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-[#fbbf24]">
+                            {getInitials(s.name)}
+                          </span>
+                          <div>
+                            <p className="font-semibold text-[#111111]">
+                              {s.name}
+                            </p>
+                            <p className="text-[11px] text-[#6e6e6e]">
+                              {s.role} · {meta?.workingDays ?? "Mon – Sat"}
+                            </p>
+                          </div>
+                        </div>
+                        <span
+                          className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                            s.active
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#efefef] text-[#6e6e6e]"
+                          }`}
+                        >
+                          {s.active ? "Active" : "Deactivated"}
+                        </span>
+                      </div>
+
+                      <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#eaeaea] pt-2.5 text-[11px]">
+                        <div>
+                          <span className="text-[#8c8c8c]">Referred</span>
+                          <p className="font-mono font-medium text-[#111111]">
+                            {s.referredCustomers}
+                          </p>
+                        </div>
+                        <div>
+                          <span className="text-[#8c8c8c]">Sales</span>
+                          <p className="font-mono font-medium text-[#111111]">
+                            {formatMwk(s.monthSalesMwk)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <span className="text-[#8c8c8c]">
+                            {rules.commissionPercent}% Comm
+                          </span>
+                          <p className="font-mono font-semibold text-[#d97706]">
+                            {formatMwk(comm)}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setEditingStaff(s)}
+                          className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-2 text-[11px] font-medium text-[#111111]"
+                        >
+                          Manage
+                        </button>
+                        <button
+                          type="button"
+                          disabled={s.commissionPaid}
+                          onClick={() => requestMarkCommissionPaid(s)}
+                          className="flex-1 cursor-pointer rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          {s.commissionPaid ? "Paid" : "Mark Paid"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => requestToggleStaffActive(s)}
+                          className="w-full cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-1.5 text-[11px] font-medium text-[#525252]"
+                        >
+                          {s.active ? "Deactivate" : "Activate"}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[740px] text-left text-xs">
                   <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                     <tr>
@@ -2769,26 +3046,78 @@ export function AdminDashboard() {
                       <option value="Add-On">Add-On</option>
                       <option value="Gift Card">Gift Card</option>
                     </select>
-                    <input
-                      type="text"
-                      value={newServiceName}
-                      onChange={(e) => setNewServiceName(e.target.value)}
-                      placeholder={
-                        newServiceCategory === "Gift Card"
-                          ? "e.g. TIMO Gold Gift Card..."
-                          : newServiceCategory === "New Package"
-                            ? "e.g. Executive Grooming Bundle..."
-                            : "Add new cut, package, or add-on name..."
-                      }
-                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs focus:outline-none sm:col-span-4"
-                    />
-                    <input
-                      type="number"
-                      value={newServicePrice}
-                      onChange={(e) => setNewServicePrice(e.target.value)}
-                      placeholder="Price (MWK)"
-                      className="h-9 rounded-xl border border-[#e5e5e5] bg-white px-3 font-mono text-xs focus:outline-none sm:col-span-2"
-                    />
+                    <div className="sm:col-span-4">
+                      <input
+                        key={`svc-name-${adminShakeFields["svc-name"] ?? 0}`}
+                        id="svc-name"
+                        type="text"
+                        value={newServiceName}
+                        aria-invalid={Boolean(adminFieldErrors["svc-name"])}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewServiceName(val);
+                          if (adminFieldErrors["svc-name"]) {
+                            setAdminFieldErrors((prev) => ({
+                              ...prev,
+                              "svc-name":
+                                val.trim().length >= 2
+                                  ? undefined
+                                  : "Enter a service, package, or gift card name (min 2 chars).",
+                            }));
+                          }
+                        }}
+                        placeholder={
+                          newServiceCategory === "Gift Card"
+                            ? "e.g. TIMO Gold Gift Card..."
+                            : newServiceCategory === "New Package"
+                              ? "e.g. Executive Grooming Bundle..."
+                              : "Add new cut, package, or add-on name..."
+                        }
+                        className={`h-9 w-full rounded-xl border bg-white px-3 text-xs focus:outline-none ${
+                          adminFieldErrors["svc-name"]
+                            ? "input-shake border-red-500 bg-red-50/40"
+                            : "border-[#e5e5e5] focus:border-[#111111]"
+                        }`}
+                      />
+                      {adminFieldErrors["svc-name"] && (
+                        <p className="mt-1 text-[10px] font-medium text-red-600">
+                          {adminFieldErrors["svc-name"]}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <input
+                        key={`svc-price-${adminShakeFields["svc-price"] ?? 0}`}
+                        id="svc-price"
+                        type="number"
+                        value={newServicePrice}
+                        aria-invalid={Boolean(adminFieldErrors["svc-price"])}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setNewServicePrice(val);
+                          if (adminFieldErrors["svc-price"]) {
+                            setAdminFieldErrors((prev) => ({
+                              ...prev,
+                              "svc-price":
+                                Number(val) > 0
+                                  ? undefined
+                                  : "Enter a valid MWK price greater than 0.",
+                            }));
+                          }
+                        }}
+                        placeholder="Price (MWK)"
+                        className={`h-9 w-full rounded-xl border bg-white px-3 font-mono text-xs focus:outline-none ${
+                          adminFieldErrors["svc-price"]
+                            ? "input-shake border-red-500 bg-red-50/40"
+                            : "border-[#e5e5e5] focus:border-[#111111]"
+                        }`}
+                      />
+                      {adminFieldErrors["svc-price"] && (
+                        <p className="mt-1 text-[10px] font-medium text-red-600">
+                          {adminFieldErrors["svc-price"]}
+                        </p>
+                      )}
+                    </div>
                     <input
                       type="number"
                       value={newServiceDuration}
@@ -3815,9 +4144,40 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Detailed Sales Table */}
+                    {/* Detailed Sales Table / Mobile Cards */}
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
-                      <div className="overflow-x-auto">
+                      <div className="space-y-2.5 md:hidden">
+                        {filteredReportServices.map((s) => {
+                          const cnt = Math.max(
+                            1,
+                            Math.round(s.soldCount * periodScale)
+                          );
+                          return (
+                            <div
+                              key={s.id}
+                              className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-[#111111]">
+                                  {s.name}
+                                </span>
+                                <span className="font-mono font-semibold text-[#111111]">
+                                  {formatMwk(s.priceMwk * cnt)}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6e6e6e]">
+                                <span>
+                                  {s.category} · {cnt} visits
+                                </span>
+                                <span className="font-mono">
+                                  {formatMwk(s.priceMwk)} each
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[600px] text-left text-xs">
                           <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                             <tr>
@@ -4088,9 +4448,32 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Expenses Table */}
+                    {/* Expenses Table / Mobile Cards */}
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
-                      <div className="overflow-x-auto">
+                      <div className="space-y-2.5 md:hidden">
+                        {filteredReportExpenses.map((ex) => (
+                          <div
+                            key={ex.id}
+                            className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#111111]">
+                                {ex.category}
+                              </span>
+                              <span className="font-mono font-semibold text-[#111111]">
+                                {formatMwk(Math.round(ex.amountMwk * periodScale))}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] text-[#525252]">
+                              {ex.note}
+                            </p>
+                            <p className="mt-1 font-mono text-[10px] text-[#8c8c8c]">
+                              {ex.date}
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[560px] text-left text-xs">
                           <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                             <tr>
@@ -4362,7 +4745,41 @@ export function AdminDashboard() {
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
-                      <div className="overflow-x-auto">
+                      <div className="space-y-2.5 md:hidden">
+                        {filteredReportStaff.map((s) => {
+                          const sales = Math.round(
+                            s.monthSalesMwk * periodScale
+                          );
+                          const comm = Math.round(
+                            (sales * rules.commissionPercent) / 100
+                          );
+                          return (
+                            <div
+                              key={s.id}
+                              className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="font-semibold text-[#111111]">
+                                  {s.name}
+                                </span>
+                                <span className="font-mono font-semibold text-[#d97706]">
+                                  {formatMwk(comm)}
+                                </span>
+                              </div>
+                              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6e6e6e]">
+                                <span>
+                                  {s.role} · {s.referredCustomers} ref
+                                </span>
+                                <span className="font-mono">
+                                  Sales: {formatMwk(sales)} ·{" "}
+                                  {s.commissionPaid ? "Paid" : "Unpaid"}
+                                </span>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[600px] text-left text-xs">
                           <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                             <tr>
@@ -4640,7 +5057,33 @@ export function AdminDashboard() {
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
-                      <div className="overflow-x-auto">
+                      <div className="space-y-2.5 md:hidden">
+                        {filteredReportBookings.map((b) => (
+                          <div
+                            key={b.id}
+                            className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-mono font-semibold text-[#111111]">
+                                {b.paymentRef}
+                              </span>
+                              <span className="font-mono font-semibold text-[#111111]">
+                                {formatMwk(b.amountMwk)}
+                              </span>
+                            </div>
+                            <p className="mt-1 text-[11px] text-[#525252]">
+                              {b.customer} · {b.service} ({b.barber})
+                            </p>
+                            <div className="mt-1.5 flex items-center justify-between text-[10px] text-[#6e6e6e]">
+                              <span>{b.status}</span>
+                              <span className="font-mono">
+                                Fee: {formatMwk(b.gatewayFeeMwk)}
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[620px] text-left text-xs">
                           <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                             <tr>
@@ -4910,7 +5353,41 @@ export function AdminDashboard() {
                     </div>
 
                     <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5">
-                      <div className="overflow-x-auto">
+                      <div className="space-y-2.5 md:hidden">
+                        {filteredReportCustomers.map((c) => (
+                          <div
+                            key={c.id}
+                            className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-semibold text-[#111111]">
+                                {c.name}{" "}
+                                <span className="font-mono text-[10px] text-[#6e6e6e]">
+                                  ({c.code})
+                                </span>
+                              </span>
+                              <span className="font-mono font-semibold text-[#111111]">
+                                {c.points} pts
+                              </span>
+                            </div>
+                            <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#6e6e6e]">
+                              <span>
+                                {c.cardType} · {c.visits} visits
+                              </span>
+                              <span
+                                className={
+                                  c.inactiveDays >= 30
+                                    ? "font-mono font-semibold text-[#e58e1a]"
+                                    : "font-mono"
+                                }
+                              >
+                                {c.inactiveDays}d inactive
+                              </span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                      <div className="hidden overflow-x-auto md:block">
                         <table className="w-full min-w-[600px] text-left text-xs">
                           <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                             <tr>
@@ -4979,7 +5456,40 @@ export function AdminDashboard() {
                 </p>
               </div>
 
-              <div className="overflow-x-auto">
+              {/* Mobile Card List (Audit Log) */}
+              <div className="space-y-2.5 md:hidden">
+                {auditLog
+                  .filter(
+                    (a) =>
+                      !q ||
+                      a.user.toLowerCase().includes(q) ||
+                      a.action.toLowerCase().includes(q) ||
+                      a.record.toLowerCase().includes(q)
+                  )
+                  .map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="rounded-md bg-[#111111] px-2 py-0.5 font-mono text-[10px] text-white">
+                          {entry.action}
+                        </span>
+                        <span className="font-mono text-[10px] text-[#6e6e6e]">
+                          {entry.timestamp}
+                        </span>
+                      </div>
+                      <p className="mt-2 font-medium text-[#111111]">
+                        {entry.user}
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#525252]">
+                        {entry.record}
+                      </p>
+                    </div>
+                  ))}
+              </div>
+
+              <div className="hidden overflow-x-auto md:block">
                 <table className="w-full min-w-[600px] text-left text-xs">
                   <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                     <tr>
@@ -5080,13 +5590,35 @@ export function AdminDashboard() {
                       Full Name <span className="text-[#d97706]">*</span>
                     </label>
                     <input
+                      key={`adm-name-${adminShakeFields["adm-name"] ?? 0}`}
                       id="adm-name"
                       type="text"
-                      required
                       value={adminName}
-                      onChange={(e) => setAdminName(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                      aria-invalid={Boolean(adminFieldErrors["adm-name"])}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAdminName(val);
+                        if (adminFieldErrors["adm-name"]) {
+                          setAdminFieldErrors((prev) => ({
+                            ...prev,
+                            "adm-name":
+                              val.trim().length >= 2
+                                ? undefined
+                                : "Admin full name must be at least 2 characters.",
+                          }));
+                        }
+                      }}
+                      className={`h-10 w-full rounded-xl border bg-[#fafafa] px-3 text-xs text-[#111111] focus:outline-none ${
+                        adminFieldErrors["adm-name"]
+                          ? "input-shake border-red-500 bg-red-50/40"
+                          : "border-[#e5e5e5] focus:border-[#111111]"
+                      }`}
                     />
+                    {adminFieldErrors["adm-name"] && (
+                      <p className="text-[11px] font-medium text-red-600">
+                        {adminFieldErrors["adm-name"]}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <label
@@ -5111,13 +5643,37 @@ export function AdminDashboard() {
                       Admin Phone <span className="text-[#d97706]">*</span>
                     </label>
                     <input
+                      key={`adm-phone-${adminShakeFields["adm-phone"] ?? 0}`}
                       id="adm-phone"
                       type="tel"
-                      required
                       value={adminPhone}
-                      onChange={(e) => setAdminPhone(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs text-[#111111]"
+                      aria-invalid={Boolean(adminFieldErrors["adm-phone"])}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAdminPhone(val);
+                        if (adminFieldErrors["adm-phone"]) {
+                          setAdminFieldErrors((prev) => ({
+                            ...prev,
+                            "adm-phone":
+                              /^(?:\+?265|0)[\s-]?(?:88|99|98|31|21)\d{7}$|^[+\d\s().-]{9,}$/.test(
+                                val.trim()
+                              )
+                                ? undefined
+                                : "Enter a valid phone number (e.g. +265 997 029 155).",
+                          }));
+                        }
+                      }}
+                      className={`h-10 w-full rounded-xl border bg-[#fafafa] px-3 font-mono text-xs text-[#111111] focus:outline-none ${
+                        adminFieldErrors["adm-phone"]
+                          ? "input-shake border-red-500 bg-red-50/40"
+                          : "border-[#e5e5e5] focus:border-[#111111]"
+                      }`}
                     />
+                    {adminFieldErrors["adm-phone"] && (
+                      <p className="text-[11px] font-medium text-red-600">
+                        {adminFieldErrors["adm-phone"]}
+                      </p>
+                    )}
                   </div>
                   <div className="space-y-1.5">
                     <label
@@ -5127,12 +5683,36 @@ export function AdminDashboard() {
                       Admin Email (Optional)
                     </label>
                     <input
+                      key={`adm-email-${adminShakeFields["adm-email"] ?? 0}`}
                       id="adm-email"
                       type="email"
                       value={adminEmail}
-                      onChange={(e) => setAdminEmail(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                      aria-invalid={Boolean(adminFieldErrors["adm-email"])}
+                      onChange={(e) => {
+                        const val = e.target.value;
+                        setAdminEmail(val);
+                        if (adminFieldErrors["adm-email"]) {
+                          setAdminFieldErrors((prev) => ({
+                            ...prev,
+                            "adm-email":
+                              val.trim().length === 0 ||
+                              /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val.trim())
+                                ? undefined
+                                : "Enter a valid email address or leave blank.",
+                          }));
+                        }
+                      }}
+                      className={`h-10 w-full rounded-xl border bg-[#fafafa] px-3 text-xs text-[#111111] focus:outline-none ${
+                        adminFieldErrors["adm-email"]
+                          ? "input-shake border-red-500 bg-red-50/40"
+                          : "border-[#e5e5e5] focus:border-[#111111]"
+                      }`}
                     />
+                    {adminFieldErrors["adm-email"] && (
+                      <p className="text-[11px] font-medium text-red-600">
+                        {adminFieldErrors["adm-email"]}
+                      </p>
+                    )}
                   </div>
                 </div>
 
