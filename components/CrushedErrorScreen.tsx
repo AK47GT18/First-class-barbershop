@@ -65,7 +65,7 @@ function CrushedNumberSvg({ code }: { code: string }) {
     >
       <svg
         viewBox="0 0 360 124"
-        className="h-auto w-[250px] sm:w-[320px] md:w-[360px]"
+        className="h-auto w-[320px] max-w-full sm:w-[380px] md:w-[420px]"
         role="img"
         aria-label={`Error ${code}`}
       >
@@ -226,15 +226,18 @@ export function CrushedErrorScreen({
 
   if (code === "maintenance") {
     return (
-      <div className="flex min-h-[100svh] w-full flex-col items-center justify-center bg-white px-6 py-12 text-center text-[#111111]">
+      <div
+        data-crushed-error="true"
+        className="flex min-h-[100svh] w-full flex-col items-center justify-center bg-white px-5 py-12 text-center text-[#111111]"
+      >
         <div className="w-full max-w-md space-y-6">
           <CrushedNumberSvg code="503" />
 
-          <div className="space-y-2.5">
-            <h1 className="text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl">
+          <div className="space-y-3">
+            <h1 className="text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
               {resolvedTitle}
             </h1>
-            <p className="mx-auto max-w-xs text-sm leading-relaxed text-[#6e6e6e]">
+            <p className="mx-auto max-w-xs text-sm leading-relaxed text-[#6e6e6e] sm:text-base">
               {resolvedDescription}
             </p>
           </div>
@@ -335,15 +338,18 @@ export function CrushedErrorScreen({
   }
 
   return (
-    <div className="flex min-h-[100svh] w-full flex-col items-center justify-center bg-white px-6 py-12 text-center text-[#111111]">
-      <div className="w-full max-w-md space-y-5">
+    <div
+      data-crushed-error="true"
+      className="flex min-h-[100svh] w-full flex-col items-center justify-center bg-white px-5 py-12 text-center text-[#111111]"
+    >
+      <div className="w-full max-w-md space-y-6">
         <CrushedNumberSvg code={copy.displayCode} />
 
-        <div className="space-y-2.5">
-          <h1 className="text-2xl font-bold tracking-tight text-[#111111] sm:text-3xl">
+        <div className="space-y-3">
+          <h1 className="text-3xl font-bold tracking-tight text-[#111111] sm:text-4xl">
             {resolvedTitle}
           </h1>
-          <p className="mx-auto max-w-sm text-sm leading-relaxed text-[#6e6e6e]">
+          <p className="mx-auto max-w-sm text-sm leading-relaxed text-[#6e6e6e] sm:text-base">
             {resolvedDescription}{" "}
             <Link
               href="/"

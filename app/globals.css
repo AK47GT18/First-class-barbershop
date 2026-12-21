@@ -214,6 +214,14 @@ body {
   animation-play-state: paused;
 }
 
+/* Hide site chrome immediately on SSR/client when any error screen is rendered */
+body:has([data-crushed-error="true"]) > header,
+body:has([data-crushed-error="true"]) > footer,
+body:has([data-crushed-error="true"]) > button[aria-label="Scroll back to top"],
+body:has([data-crushed-error="true"]) > aside[aria-label="Cookie preferences"] {
+  display: none !important;
+}
+
 @keyframes floatSlow {
   0%, 100% {
     transform: translateY(0px);
