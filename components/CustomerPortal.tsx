@@ -2,12 +2,16 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   MASTER_BARBERS,
   SERVICE_PACKAGES,
   SITE_INFO,
 } from "@/lib/barbershop-data";
+import {
+  TopRightToastStack,
+  type TopRightToastItem,
+} from "./TopRightToast";
 import {
   AwardIcon,
   BellIcon,
@@ -51,7 +55,7 @@ interface CustomerBooking {
   slot: string;
   amountMwk: number;
   ref: string;
-  status: "Confirmed" | "Completed" | "Cancelled";
+  status: "Confirmed" | "On My Way" | "Completed" | "Cancelled";
   hoursUntil: number;
 }
 
@@ -316,12 +320,133 @@ export function CustomerPortal() {
   const [feedbackDone, setFeedbackDone] = useState(false);
   const [showPrivateNotice, setShowPrivateNotice] = useState(true);
   const [alerts, setAlerts] = useState<CustomerAlert[]>(INITIAL_ALERTS);
+  const [toasts, setToasts] = useState<TopRightToastItem[]>([]);
   const [notifMenuOpen, setNotifMenuOpen] = useState(false);
   const [cutHistoryDrawerOpen, setCutHistoryDrawerOpen] = useState(false);
   const [cancelBookingTarget, setCancelBookingTarget] =
     useState<CustomerBooking | null>(null);
   const hourWheelRef = useRef<HTMLDivElement>(null);
   const minuteWheelRef = useRef<HTMLDivElement>(null);
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const pushToast = (toast: Omit<TopRightToastItem, "id">) => {
+    const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id, ...toast }, ...prev].slice(0, 3));
+  };
+
+  const handleMarkComing = (booking: CustomerBooking) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === booking.id ? { ...b, status: "On My Way" } : b
+      )
+    );
+    pushToast({
+      title: "Barber Notified — You're Coming",
+      message: `${booking.barber} knows you are on your way for ${booking.service} (${booking.slot}).`,
+      tone: "gold",
+    });
+  };
+
+  const triggerPhoneAlarm = (booking: CustomerBooking) => {
+    // 1. Mobile vibration + subtle Web Audio alarm chime
+    if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+      navigator.vibrate([220, 100, 220]);
+    }
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext })
+          .webkitAudioContext;
+      if (AudioCtx) {
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [0, 0.22].forEach((offset) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(880, now + offset);
+          gain.gain.setValueAtTime(0.08, now + offset);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.18);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + offset);
+          osc.stop(now + offset + 0.19);
+        });
+      }
+    } catch {
+      // AudioContext optional
+    }
+
+    // 2. Download native .ics Calendar Alarm (30m before slot)
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//TIMO FIRST CLASS//Booking Alarm//EN",
+      "BEGIN:VEVENT",
+      `UID:${booking.ref}@timofirstclass.com`,
+      "DTSTAMP:20261221T100000Z",
+      "DTSTART:20261222T090000Z",
+      "DTEND:20261222T094500Z",
+      `SUMMARY:TIMO FIRST CLASS — ${booking.service} (${booking.barber})`,
+      `DESCRIPTION:Ref #${booking.ref} · Chirimba along M1 Road, Lunzu Stage, Blantyre.`,
+      "LOCATION:TIMO FIRST CLASS Barber Shop, Chirimba M1 Road, Blantyre",
+      "BEGIN:VALARM",
+      "TRIGGER:-PT30M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:Chair reminder in 30 minutes at TIMO FIRST CLASS",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR",
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `timo-alarm-${booking.ref}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    pushToast({
+      title: "Phone Alarm & Calendar Set",
+      message: `30-min phone alarm saved for ${booking.service} (${booking.slot}).`,
+      tone: "gold",
+    });
+  };
+
+  useEffect(() => {
+    const activeBooking = INITIAL_BOOKINGS[0];
+    if (!activeBooking || activeBooking.status !== "Confirmed") return;
+    const timer = setTimeout(() => {
+      setToasts([
+        {
+          id: "booking-reminder-init",
+          title: `Chair Reminder · ${activeBooking.slot}`,
+          message: `${activeBooking.service} with ${activeBooking.barber}. Let us know if you're coming or need to cancel.`,
+          tone: "gold",
+          actionLabel: "I'm Coming",
+          onAction: () => {
+            setBookings((prev) =>
+              prev.map((b) =>
+                b.id === activeBooking.id ? { ...b, status: "On My Way" } : b
+              )
+            );
+            pushToast({
+              title: "Barber Notified — You're Coming",
+              message: `${activeBooking.barber} is expecting you for ${activeBooking.slot}.`,
+              tone: "gold",
+            });
+          },
+          secondaryLabel: "Cancel Booking",
+          onSecondary: () => setCancelBookingTarget(activeBooking),
+        },
+      ]);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, []);
 
   const [bookHour = "10", bookMinute = "30"] = bookSlot.split(":");
 
@@ -385,6 +510,10 @@ export function CustomerPortal() {
     e.preventDefault();
     if (!customerName.trim()) return;
     setProfileSavedMsg("Account details saved.");
+    pushToast({
+      title: "Profile Updated",
+      message: `Saved profile settings for ${customerName.trim()}.`,
+    });
   };
 
   const handleChangePin = (e: FormEvent) => {
@@ -403,10 +532,18 @@ export function CustomerPortal() {
     setNewPin("");
     setConfirmPin("");
     setPinMessage("6-digit PIN updated securely.");
+    pushToast({
+      title: "PIN Updated",
+      message: "Your 6-digit login PIN has been changed.",
+    });
   };
 
   const handleMarkAllAlertsRead = () => {
     setAlerts((prev) => prev.map((a) => ({ ...a, unread: false })));
+    pushToast({
+      title: "All Caught Up",
+      message: "Marked all notifications and expiry reminders as read.",
+    });
   };
 
   const selectedPkgObj =
@@ -429,16 +566,29 @@ export function CustomerPortal() {
     };
     setBookings((prev) => [newBooking, ...prev]);
     setBookingReceipt(newBooking);
+    pushToast({
+      title: "Booking Confirmed & Alarm Ready",
+      message: `${bookService} on ${bookDate} at ${bookSlot}. Tap to set your 30-min phone alarm.`,
+      tone: "gold",
+      actionLabel: "Set Phone Alarm",
+      onAction: () => triggerPhoneAlarm(newBooking),
+    });
   };
 
   const confirmCancelBooking = () => {
     if (!cancelBookingTarget) return;
+    const cancelled = cancelBookingTarget;
     setBookings((prev) =>
       prev.map((b) =>
-        b.id === cancelBookingTarget.id ? { ...b, status: "Cancelled" } : b
+        b.id === cancelled.id ? { ...b, status: "Cancelled" } : b
       )
     );
     setCancelBookingTarget(null);
+    pushToast({
+      title: "Booking Cancelled & Refunded",
+      message: `MWK ${cancelled.amountMwk.toLocaleString()} refunded for ${cancelled.service} (${cancelled.slot}).`,
+      tone: "warning",
+    });
   };
 
   const handleSubmitFeedback = (e: FormEvent) => {
@@ -457,6 +607,11 @@ export function CustomerPortal() {
     ]);
     setFeedbackDone(true);
     setFeedbackNote("");
+    pushToast({
+      title: "+5 Points Credited",
+      message: `Private review for ${feedbackBarber} delivered to Shop Admin.`,
+      tone: "gold",
+    });
   };
 
   const handleCopyInvite = async () => {
@@ -948,24 +1103,64 @@ export function CustomerPortal() {
                   {bookings.map((b) => (
                     <div
                       key={b.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4"
+                      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] ring-1 ring-[#e5e5e5]">
-                          <ScissorsIcon className="h-4 w-4" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="truncate text-xs font-semibold text-[#111111]">
-                            {b.service}
-                          </p>
-                          <p className="truncate text-[11px] text-[#6e6e6e]">
-                            {b.barber} · {b.slot}
-                          </p>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] ring-1 ring-[#e5e5e5]">
+                            <ScissorsIcon className="h-4 w-4" />
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-semibold text-[#111111]">
+                              {b.service}
+                            </p>
+                            <p className="truncate text-[11px] text-[#6e6e6e]">
+                              {b.barber} · {b.slot}
+                            </p>
+                          </div>
                         </div>
+                        <span
+                          className={`shrink-0 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium ${
+                            b.status === "On My Way"
+                              ? "bg-[#fffbeb] text-[#b45309]"
+                              : b.status === "Cancelled"
+                                ? "bg-[#efefef] text-[#6e6e6e]"
+                                : "bg-[#111111] text-white"
+                          }`}
+                        >
+                          {b.status}
+                        </span>
                       </div>
-                      <span className="shrink-0 rounded-full bg-[#111111] px-2.5 py-1 font-mono text-[10px] font-medium text-white">
-                        {b.status}
-                      </span>
+
+                      {(b.status === "Confirmed" || b.status === "On My Way") && (
+                        <div className="flex flex-wrap items-center gap-2 border-t border-[#e5e5e5] pt-3">
+                          {b.status === "Confirmed" && (
+                            <button
+                              type="button"
+                              onClick={() => handleMarkComing(b)}
+                              className="cursor-pointer rounded-lg bg-[#111111] px-2.5 py-1 text-[10px] font-semibold text-white hover:bg-[#d97706]"
+                            >
+                              I&apos;m Coming
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => triggerPhoneAlarm(b)}
+                            className="cursor-pointer rounded-lg border border-[#e5e5e5] bg-white px-2.5 py-1 text-[10px] font-medium text-[#111111] hover:border-[#111111]"
+                          >
+                            Set Phone Alarm
+                          </button>
+                          {b.hoursUntil >= 3 && (
+                            <button
+                              type="button"
+                              onClick={() => setCancelBookingTarget(b)}
+                              className="cursor-pointer rounded-lg border border-[#e5e5e5] bg-white px-2.5 py-1 text-[10px] font-medium text-[#dc2626] hover:border-[#dc2626]"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -1627,30 +1822,57 @@ export function CustomerPortal() {
                 {bookings.map((b) => (
                   <div
                     key={b.id}
-                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5e5e5] bg-white p-4"
+                    className="space-y-2.5 rounded-2xl border border-[#e5e5e5] bg-white p-4"
                   >
-                    <div>
-                      <p className="text-xs font-semibold text-[#111111]">
-                        {b.service} · {b.barber}
-                      </p>
-                      <p className="text-[11px] text-[#6e6e6e]">
-                        {b.slot} · MWK {b.amountMwk.toLocaleString()}
-                      </p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      {b.status === "Confirmed" && b.hoursUntil >= 3 && (
-                        <button
-                          type="button"
-                          onClick={() => setCancelBookingTarget(b)}
-                          className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[10px] font-medium text-[#525252] hover:border-[#111111] hover:text-[#111111]"
-                        >
-                          Cancel
-                        </button>
-                      )}
-                      <span className="rounded-full bg-[#f2f2f2] px-2.5 py-1 font-mono text-[10px] font-medium text-[#111111]">
+                    <div className="flex items-center justify-between gap-3">
+                      <div>
+                        <p className="text-xs font-semibold text-[#111111]">
+                          {b.service} · {b.barber}
+                        </p>
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          {b.slot} · MWK {b.amountMwk.toLocaleString()}
+                        </p>
+                      </div>
+                      <span
+                        className={`rounded-full px-2.5 py-1 font-mono text-[10px] font-medium ${
+                          b.status === "On My Way"
+                            ? "bg-[#fffbeb] text-[#b45309]"
+                            : "bg-[#f2f2f2] text-[#111111]"
+                        }`}
+                      >
                         {b.status}
                       </span>
                     </div>
+
+                    {(b.status === "Confirmed" || b.status === "On My Way") && (
+                      <div className="flex flex-wrap gap-2 border-t border-[#f2f2f2] pt-2.5">
+                        {b.status === "Confirmed" && (
+                          <button
+                            type="button"
+                            onClick={() => handleMarkComing(b)}
+                            className="cursor-pointer rounded-lg bg-[#111111] px-3 py-1 text-[10px] font-semibold text-white hover:bg-[#d97706]"
+                          >
+                            I&apos;m Coming
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => triggerPhoneAlarm(b)}
+                          className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[10px] font-medium text-[#111111] hover:border-[#111111]"
+                        >
+                          Set Phone Alarm
+                        </button>
+                        {b.hoursUntil >= 3 && (
+                          <button
+                            type="button"
+                            onClick={() => setCancelBookingTarget(b)}
+                            className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[10px] font-medium text-[#dc2626] hover:border-[#dc2626]"
+                          >
+                            Cancel
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -2401,6 +2623,8 @@ export function CustomerPortal() {
           </div>
         </div>
       )}
+      {/* Top-Right 5s Auto-Dismiss Toast Notifications & Booking Alarms */}
+      <TopRightToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

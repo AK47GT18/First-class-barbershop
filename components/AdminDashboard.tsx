@@ -26,6 +26,10 @@ import {
 } from "@/lib/admin-data";
 import { GALLERY_ITEMS, MASTER_BARBERS, SITE_INFO, type GalleryItem } from "@/lib/barbershop-data";
 import {
+  TopRightToastStack,
+  type TopRightToastItem,
+} from "./TopRightToast";
+import {
   AlertTriangleIcon,
   BarChartIcon,
   BellIcon,
@@ -41,7 +45,6 @@ import {
   QrCodeIcon,
   ScissorsIcon,
   ShieldLockIcon,
-  SlidersIcon,
   TagIcon,
   UserIcon,
   UsersIcon,
@@ -53,7 +56,6 @@ type SectionId =
   | "bookings"
   | "customers"
   | "staff"
-  | "services"
   | "content"
   | "promotions"
   | "finance"
@@ -98,11 +100,6 @@ const NAV_ITEMS: { id: SectionId; label: string; icon: ReactNode }[] = [
     id: "staff",
     label: "Staff & 5%",
     icon: <UsersIcon className="h-4 w-4" />,
-  },
-  {
-    id: "services",
-    label: "Services & Rules",
-    icon: <SlidersIcon className="h-4 w-4" />,
   },
   {
     id: "content",
@@ -235,6 +232,20 @@ export function AdminDashboard() {
     null
   );
   const [alertModal, setAlertModal] = useState<AlertModalState | null>(null);
+  const [toasts, setToasts] = useState<TopRightToastItem[]>([]);
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const pushAdminToast = (
+    title: string,
+    message: string,
+    tone: TopRightToastItem["tone"] = "gold"
+  ) => {
+    const id = `atoast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id, title, message, tone }, ...prev].slice(0, 3));
+  };
   const [selectedCustomer, setSelectedCustomer] =
     useState<AdminCustomer | null>(null);
   const [previewReport, setPreviewReport] = useState<ReportId | null>(null);
@@ -297,7 +308,7 @@ export function AdminDashboard() {
       "From crisp VIP cuts and signature fades to soothing facial treatments and gentle kids cuts—every chair at TIMO FIRST CLASS delivers sharp, punctual craft.",
   });
   const [contentTab, setContentTab] = useState<
-    "store" | "pricing" | "gallery"
+    "store" | "pricing" | "rules" | "gallery"
   >("store");
   const [serviceImages, setServiceImages] = useState<Record<string, string>>({
     s1: "/images/timo/vip-twist.webp",
@@ -411,6 +422,13 @@ export function AdminDashboard() {
       },
       ...prev,
     ]);
+    pushAdminToast(
+      action.replace(/_/g, " "),
+      record,
+      action.includes("REMOVED") || action.includes("DEACTIVATED")
+        ? "warning"
+        : "gold"
+    );
   };
 
   const totalMonthSales = staff.reduce((acc, s) => acc + s.monthSalesMwk, 0);
@@ -2247,148 +2265,18 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 5. SERVICES, REWARDS & RULES ================= */}
-          {section === "services" && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-7">
-                <h2 className="text-sm font-semibold text-[#111111]">
-                  Active Services (MWK)
-                </h2>
-                <form
-                  onSubmit={handleAddService}
-                  className="flex flex-wrap gap-2"
-                >
-                  <input
-                    type="text"
-                    value={newServiceName}
-                    onChange={(e) => setNewServiceName(e.target.value)}
-                    placeholder="New service name"
-                    className="h-9 flex-1 rounded-xl bg-[#ebebeb] px-3 text-xs focus:outline-none"
-                  />
-                  <input
-                    type="number"
-                    value={newServicePrice}
-                    onChange={(e) => setNewServicePrice(e.target.value)}
-                    placeholder="Price (MWK)"
-                    className="h-9 w-32 rounded-xl bg-[#ebebeb] px-3 text-xs focus:outline-none"
-                  />
-                  <button
-                    type="submit"
-                    className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white"
-                  >
-                    + Add Service
-                  </button>
-                </form>
-
-                <div className="divide-y divide-[#f2f2f2]">
-                  {services.map((s) => (
-                    <div
-                      key={s.id}
-                      className="flex items-center justify-between gap-3 py-3 text-xs"
-                    >
-                      <div>
-                        <p className="font-medium text-[#111111]">{s.name}</p>
-                        <p className="text-[#6e6e6e]">
-                          {s.durationMin} min · {s.category}
-                        </p>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="font-mono font-semibold text-[#111111]">
-                          {formatMwk(s.priceMwk)}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => toggleService(s.id)}
-                          className={`cursor-pointer rounded-full px-3 py-1 text-[11px] font-medium ${
-                            s.active
-                              ? "bg-[#111111] text-white"
-                              : "bg-[#efefef] text-[#6e6e6e]"
-                          }`}
-                        >
-                          {s.active ? "Active" : "Off"}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-5">
-                <div>
-                  <h2 className="text-sm font-semibold text-[#111111]">
-                    Business Rules Settings (No Code Needed)
-                  </h2>
-                  <p className="text-xs text-[#6e6e6e]">
-                    Changes apply to future transactions only.
-                  </p>
-                </div>
-
-                <div className="space-y-3 text-xs">
-                  {[
-                    { key: "mwkPerPoint", label: "MWK per 1 Loyalty Point" },
-                    { key: "rewardCostPoints", label: "Points for 50% Reward" },
-                    {
-                      key: "referralPoints",
-                      label: "Friend Registration Bonus (pts)",
-                    },
-                    { key: "feedbackPoints", label: "Feedback Bonus (pts)" },
-                    { key: "commissionPercent", label: "Barber Commission (%)" },
-                    { key: "expiryMonths", label: "Points Expiry (Months)" },
-                    {
-                      key: "freeCancelHours",
-                      label: "Free Cancel Window (Hours)",
-                    },
-                  ].map((field) => {
-                    const k = field.key as keyof BusinessRules;
-                    return (
-                      <div
-                        key={field.key}
-                        className="flex items-center justify-between gap-4 border-b border-[#f2f2f2] pb-2.5"
-                      >
-                        <label
-                          htmlFor={`rule-${field.key}`}
-                          className="text-[#525252]"
-                        >
-                          {field.label}
-                        </label>
-                        <input
-                          id={`rule-${field.key}`}
-                          type="number"
-                          value={rules[k]}
-                          onChange={(e) => {
-                            const val = Number(e.target.value) || 0;
-                            setRules((prev) => ({ ...prev, [k]: val }));
-                          }}
-                          className="h-8 w-24 rounded-lg bg-[#ebebeb] px-2.5 text-right font-mono font-semibold text-[#111111]"
-                        />
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={requestSaveRules}
-                  className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-medium text-white hover:bg-[#262626]"
-                >
-                  Save Rules Settings
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* ================= 5B. STORE CONTENT, PRICE CATALOG & GALLERY (TABBED CMS) ================= */}
+          {/* ================= 5. STORE CONTENT, CUT CATALOG, RULES & GALLERY (MERGED TABBED CMS) ================= */}
           {section === "content" && (
             <div className="space-y-5">
               {/* Sub-Tab Switcher */}
               <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#e5e5e5] bg-white p-4 shadow-2xs">
                 <div>
                   <h2 className="text-sm font-semibold text-[#111111]">
-                    Store &amp; Website Content Manager (CFG-05)
+                    Store, Catalog, Rules &amp; Gallery (CFG-01 / CFG-05)
                   </h2>
                   <p className="text-xs text-[#6e6e6e]">
-                    Select a section below to edit store messages, cut pricing &amp;
-                    catalog photos, or the studio gallery.
+                    Manage store messages, cut pricing &amp; catalog photos,
+                    loyalty/commission rules, and the studio gallery.
                   </p>
                 </div>
                 <div
@@ -2399,6 +2287,7 @@ export function AdminDashboard() {
                   {[
                     { id: "store" as const, label: "Store & Messages" },
                     { id: "pricing" as const, label: "Cut Catalog & Prices" },
+                    { id: "rules" as const, label: "Loyalty & Rules" },
                     { id: "gallery" as const, label: "Gallery Manager" },
                   ].map((t) => (
                     <button
@@ -2425,46 +2314,43 @@ export function AdminDashboard() {
                   onSubmit={handleSaveStoreContent}
                   className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs"
                 >
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                     <div className="space-y-1">
                       <label
                         htmlFor="cms-name"
                         className="text-xs font-medium text-[#111111]"
                       >
-                        Shop Name
+                        Brand Name &amp; Tagline
                       </label>
-                      <input
-                        id="cms-name"
-                        type="text"
-                        value={storeContent.shopName}
-                        onChange={(e) =>
-                          setStoreContent((p) => ({
-                            ...p,
-                            shopName: e.target.value,
-                          }))
-                        }
-                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
-                      />
-                    </div>
-                    <div className="space-y-1">
-                      <label
-                        htmlFor="cms-tagline"
-                        className="text-xs font-medium text-[#111111]"
-                      >
-                        Shop Tagline
-                      </label>
-                      <input
-                        id="cms-tagline"
-                        type="text"
-                        value={storeContent.tagline}
-                        onChange={(e) =>
-                          setStoreContent((p) => ({
-                            ...p,
-                            tagline: e.target.value,
-                          }))
-                        }
-                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
-                      />
+                      <div className="flex gap-2">
+                        <input
+                          id="cms-name"
+                          type="text"
+                          value={storeContent.shopName}
+                          onChange={(e) =>
+                            setStoreContent((p) => ({
+                              ...p,
+                              shopName: e.target.value,
+                            }))
+                          }
+                          placeholder="Shop Name"
+                          className="h-10 w-1/2 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs font-semibold"
+                        />
+                        <input
+                          id="cms-tagline"
+                          type="text"
+                          aria-label="Shop Tagline"
+                          value={storeContent.tagline}
+                          onChange={(e) =>
+                            setStoreContent((p) => ({
+                              ...p,
+                              tagline: e.target.value,
+                            }))
+                          }
+                          placeholder="Tagline"
+                          className="h-10 w-1/2 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                        />
+                      </div>
                     </div>
                     <div className="space-y-1">
                       <label
@@ -2583,7 +2469,7 @@ export function AdminDashboard() {
                 </form>
               )}
 
-              {/* TAB 2: Cut Pricing Catalog & Service Images */}
+              {/* TAB 2: Cut Pricing Catalog, Add Service & Service Images */}
               {contentTab === "pricing" && (
                 <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
                   <div className="flex flex-wrap items-center justify-between gap-3">
@@ -2592,8 +2478,8 @@ export function AdminDashboard() {
                         Cut Pricing Catalog &amp; Service Images (MWK)
                       </h3>
                       <p className="text-xs text-[#6e6e6e]">
-                        Edit MWK prices, toggle visibility, or replace the
-                        catalog image for any cut.
+                        Add new services, edit MWK prices, toggle visibility, or
+                        replace catalog photos.
                       </p>
                     </div>
                     <button
@@ -2615,6 +2501,32 @@ export function AdminDashboard() {
                       Sync Catalog Changes
                     </button>
                   </div>
+
+                  <form
+                    onSubmit={handleAddService}
+                    className="flex flex-wrap gap-2 rounded-2xl border border-[#ececec] bg-[#fafafa] p-3"
+                  >
+                    <input
+                      type="text"
+                      value={newServiceName}
+                      onChange={(e) => setNewServiceName(e.target.value)}
+                      placeholder="Add new cut or treatment name..."
+                      className="h-9 flex-1 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs focus:outline-none"
+                    />
+                    <input
+                      type="number"
+                      value={newServicePrice}
+                      onChange={(e) => setNewServicePrice(e.target.value)}
+                      placeholder="Price (MWK)"
+                      className="h-9 w-32 rounded-xl border border-[#e5e5e5] bg-white px-3 font-mono text-xs focus:outline-none"
+                    />
+                    <button
+                      type="submit"
+                      className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-semibold text-white hover:bg-[#d97706]"
+                    >
+                      + Add Service
+                    </button>
+                  </form>
 
                   <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
                     {services.map((s) => {
@@ -2694,7 +2606,80 @@ export function AdminDashboard() {
                 </div>
               )}
 
-              {/* TAB 3: Image Gallery Manager */}
+              {/* TAB 3: Business Rules Settings */}
+              {contentTab === "rules" && (
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <h3 className="text-sm font-semibold text-[#111111]">
+                        Business &amp; Loyalty Rules Settings (CFG-03)
+                      </h3>
+                      <p className="text-xs text-[#6e6e6e]">
+                        Changes apply to future transactions only; past sales and
+                        point entries remain unchanged.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={requestSaveRules}
+                      className="cursor-pointer rounded-xl bg-[#111111] px-5 py-2 text-xs font-semibold text-white hover:bg-[#d97706]"
+                    >
+                      Save Rules Settings
+                    </button>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
+                    {[
+                      { key: "mwkPerPoint", label: "MWK per 1 Loyalty Point" },
+                      {
+                        key: "rewardCostPoints",
+                        label: "Points for 50% Reward",
+                      },
+                      {
+                        key: "referralPoints",
+                        label: "Friend Registration Bonus (pts)",
+                      },
+                      { key: "feedbackPoints", label: "Feedback Bonus (pts)" },
+                      {
+                        key: "commissionPercent",
+                        label: "Barber Commission (%)",
+                      },
+                      { key: "expiryMonths", label: "Points Expiry (Months)" },
+                      {
+                        key: "freeCancelHours",
+                        label: "Free Cancel Window (Hours)",
+                      },
+                    ].map((field) => {
+                      const k = field.key as keyof BusinessRules;
+                      return (
+                        <div
+                          key={field.key}
+                          className="flex items-center justify-between gap-4 rounded-xl border border-[#ececec] bg-[#fafafa] px-4 py-3"
+                        >
+                          <label
+                            htmlFor={`rule-${field.key}`}
+                            className="font-medium text-[#525252]"
+                          >
+                            {field.label}
+                          </label>
+                          <input
+                            id={`rule-${field.key}`}
+                            type="number"
+                            value={rules[k]}
+                            onChange={(e) => {
+                              const val = Number(e.target.value) || 0;
+                              setRules((prev) => ({ ...prev, [k]: val }));
+                            }}
+                            className="h-8 w-24 rounded-lg border border-[#e5e5e5] bg-white px-2.5 text-right font-mono font-semibold text-[#111111]"
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 4: Image Gallery Manager */}
               {contentTab === "gallery" && (
                 <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
                   <div>
@@ -5805,6 +5790,8 @@ export function AdminDashboard() {
           </div>
         </div>
       )}
+      {/* Top-Right 5s Auto-Dismiss Instant Notifications */}
+      <TopRightToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }

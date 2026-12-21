@@ -9,6 +9,10 @@ import {
   SITE_INFO,
 } from "@/lib/barbershop-data";
 import {
+  TopRightToastStack,
+  type TopRightToastItem,
+} from "./TopRightToast";
+import {
   BarChartIcon,
   CalendarIcon,
   CheckCircleIcon,
@@ -308,6 +312,16 @@ export function BarberPortal() {
   const [walkMsg, setWalkMsg] = useState("");
 
   const [copiedRef, setCopiedRef] = useState(false);
+  const [toasts, setToasts] = useState<TopRightToastItem[]>([]);
+
+  const dismissToast = (id: string) => {
+    setToasts((prev) => prev.filter((t) => t.id !== id));
+  };
+
+  const pushToast = (toast: Omit<TopRightToastItem, "id">) => {
+    const id = `btoast-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    setToasts((prev) => [{ id, ...toast }, ...prev].slice(0, 3));
+  };
   const [analyticsRange, setAnalyticsRange] = useState<"7D" | "30D">("7D");
   const [cutHistoryDrawerOpen, setCutHistoryDrawerOpen] = useState(false);
   const signedBarber = MASTER_BARBERS[1];
@@ -392,6 +406,11 @@ export function BarberPortal() {
       points: activeCustomer.points - spent + pointsEarned,
     });
     setSaleReceipt(receipt);
+    pushToast({
+      title: "Counter Sale Confirmed",
+      message: `MWK ${finalTotal.toLocaleString()} collected · +${pointsEarned} pts · +MWK ${commissionEarnedMwk.toLocaleString()} commission.`,
+      tone: "gold",
+    });
   };
 
   const handleRegisterWalkIn = (e: FormEvent) => {
@@ -412,6 +431,11 @@ export function BarberPortal() {
     setWalkMsg(
       `Registered ${newCust.name} (${newCust.code}) under your referral! Ready at counter.`
     );
+    pushToast({
+      title: "Walk-In Registered",
+      message: `${newCust.name} (${newCust.code}) linked to your referral.`,
+      tone: "gold",
+    });
     setWalkName("");
     setWalkPhone("");
     setWalkEmail("");
@@ -1632,6 +1656,8 @@ export function BarberPortal() {
           </div>
         </div>
       )}
+      {/* Top-Right 5s Auto-Dismiss Toast Notifications */}
+      <TopRightToastStack toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
 }
