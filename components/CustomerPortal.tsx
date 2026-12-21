@@ -1443,9 +1443,9 @@ export function CustomerPortal() {
                               {
                                 id: `l-${Date.now()}`,
                                 date: "Today",
-                                title: `Redeemed: ${reward.title} (${reward.code})`,
+                                title: `Redeemed: ${reward.title}`,
+                                subtitle: `Voucher ${reward.code} · Applied via Loyalty Portal (LOY-05)`,
                                 delta: -reward.cost,
-                                type: "spent",
                               },
                               ...prev,
                             ]);

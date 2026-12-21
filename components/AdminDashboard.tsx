@@ -1548,7 +1548,7 @@ export function AdminDashboard() {
                         {
                           id: "n-bookings",
                           kind: "BOOKINGS",
-                          title: `${bookings.filter((b) => b.status === "Pending").length} pending booking hold(s)`,
+                          title: `${bookings.filter((b) => b.status === "Pending (15m)").length} pending booking hold(s)`,
                           body: "Review live booking holds and confirmed chairs.",
                           target: "bookings" as SectionId,
                         },
