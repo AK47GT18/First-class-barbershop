@@ -864,7 +864,7 @@ export function AdminDashboard() {
                 alt="TIMO FIRST CLASS Logo"
                 width={32}
                 height={32}
-                className="h-8 w-8 rounded-full object-cover ring-2 ring-[#e58e1a]/50"
+                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
               />
               <div>
                 <p className="text-xs font-semibold tracking-tight text-[#111111]">
@@ -899,7 +899,7 @@ export function AdminDashboard() {
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-all ${
                     active
-                      ? "border border-[#e58e1a]/45 bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
+                      ? "border border-[#e5e5e5] bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
                       : "font-medium text-[#6e6e6e] hover:bg-white/70 hover:text-[#111111]"
                   }`}
                 >
@@ -926,7 +926,7 @@ export function AdminDashboard() {
 
         {/* Bottom Card + User Profile */}
         <div className="space-y-3 pt-4">
-          <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb]/70 p-3.5 text-center shadow-2xs">
+          <div className="rounded-2xl border border-[#e5e5e5] bg-[#fffbeb]/70 p-3.5 text-center shadow-2xs">
             <div className="flex items-center justify-center gap-1.5">
               <span className="h-2 w-2 rounded-full bg-[#e58e1a]" />
               <p className="text-xs font-semibold text-[#111111]">
@@ -940,13 +940,13 @@ export function AdminDashboard() {
             <div className="mt-3 grid grid-cols-2 gap-1.5">
               <Link
                 href="/portal"
-                className="rounded-xl border border-[#e58e1a]/30 bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:border-[#e58e1a]"
+                className="rounded-xl border border-[#e5e5e5] bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
               >
                 Customer
               </Link>
               <Link
                 href="/barber"
-                className="rounded-xl border border-[#e58e1a]/30 bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:border-[#e58e1a]"
+                className="rounded-xl border border-[#e5e5e5] bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
               >
                 Barber
               </Link>
@@ -961,7 +961,7 @@ export function AdminDashboard() {
 
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24] ring-2 ring-[#e58e1a]/40">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
                 TB
               </span>
               <div className="min-w-0">
@@ -1028,7 +1028,7 @@ export function AdminDashboard() {
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
               )}
             </button>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24] ring-2 ring-[#e58e1a]/50">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
               TB
             </span>
           </div>
@@ -1065,7 +1065,7 @@ export function AdminDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2 text-xs font-medium text-[#b45309]">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-[#fffbeb] px-3.5 py-2 text-xs font-medium text-[#b45309]">
                 <ClockIcon className="h-3.5 w-3.5 text-[#d97706]" />
                 <span>{reportPeriod}</span>
               </span>
@@ -1122,13 +1122,13 @@ export function AdminDashboard() {
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] border-t-2 border-t-[#e58e1a]/70 bg-white p-5 shadow-2xs"
+                    className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-[#525252]">
                         {kpi.label}
                       </span>
-                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#fde68a] bg-[#fffbeb] text-[#d97706]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#e5e5e5] bg-[#fffbeb] text-[#d97706]">
                         <CheckCircleIcon className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -1190,7 +1190,7 @@ export function AdminDashboard() {
                   </div>
 
                   <div className="relative flex h-52 items-end justify-between gap-1.5 pt-8 sm:gap-2.5">
-                    <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[11px] shadow-sm">
+                    <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-[#e5e5e5] bg-[#fffbeb] px-3 py-2 text-[11px] shadow-sm">
                       <p className="font-semibold text-[#b45309]">
                         Dec 17, 2026
                       </p>
@@ -1372,7 +1372,7 @@ export function AdminDashboard() {
                           className="grid grid-cols-12 items-center gap-2 py-1.5"
                         >
                           <div className="col-span-4 flex items-center gap-2.5">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fffbeb] font-mono text-[10px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fffbeb] font-mono text-[10px] font-semibold text-[#b45309]">
                               {getInitials(row.barber)}
                             </span>
                             <div className="min-w-0">
@@ -1388,7 +1388,7 @@ export function AdminDashboard() {
                           <div className="relative col-span-8 h-9 rounded-xl bg-[#fafafa]">
                             <div
                               style={{ left: row.left, width: row.width }}
-                              className="absolute top-1 bottom-1 flex items-center gap-2 rounded-lg border border-[#fde68a] border-l-2 border-l-[#e58e1a] bg-white px-2 shadow-2xs"
+                              className="absolute top-1 bottom-1 flex items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-2 shadow-2xs"
                             >
                               <div className="flex -space-x-1.5">
                                 {row.initials.map((ini) => (
@@ -2273,7 +2273,7 @@ export function AdminDashboard() {
                         }}
                         className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all ${
                           active
-                            ? "border border-[#e58e1a]/50 bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
+                            ? "border border-[#e5e5e5] bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
                             : "bg-[#f7f7f7] text-[#525252] hover:bg-[#efefef] hover:text-[#111111]"
                         }`}
                       >
@@ -4161,7 +4161,7 @@ export function AdminDashboard() {
                   .map((i) => (
                     <div
                       key={i.id}
-                      className="rounded-2xl border border-[#fde68a] bg-[#fffbeb] p-4"
+                      className="rounded-2xl border border-[#e5e5e5] bg-[#fffbeb] p-4"
                     >
                       <p className="font-semibold text-[#111111]">
                         Low Stock: {i.name}
