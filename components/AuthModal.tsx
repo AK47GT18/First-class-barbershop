@@ -159,7 +159,33 @@ export function AuthModal() {
                   {mode === "signin" ? "Welcome Back!" : "Hey, Welcome!"}
                 </h2>
 
-                {/* Username */}
+                {/* Name (Sign Up only, required) */}
+                {mode === "signup" && (
+                  <div className="relative flex items-center border-b border-[#d4d4d4] pb-2 focus-within:border-[#e58e1a]">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      aria-hidden="true"
+                      className="mr-3 h-4 w-4 shrink-0 text-[#8c8c8c]"
+                    >
+                      <circle cx="12" cy="8" r="4" />
+                      <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+                    </svg>
+                    <input
+                      name="username"
+                      type="text"
+                      required
+                      aria-label="Full Name"
+                      autoComplete="name"
+                      placeholder="Full Name *"
+                      className="w-full bg-transparent text-sm text-[#111111] placeholder:text-[#9ca3af] focus:outline-none"
+                    />
+                  </div>
+                )}
+
+                {/* Phone Number (Required) */}
                 <div className="relative flex items-center border-b border-[#d4d4d4] pb-2 focus-within:border-[#e58e1a]">
                   <svg
                     viewBox="0 0 24 24"
@@ -169,21 +195,20 @@ export function AuthModal() {
                     aria-hidden="true"
                     className="mr-3 h-4 w-4 shrink-0 text-[#8c8c8c]"
                   >
-                    <circle cx="12" cy="8" r="4" />
-                    <path d="M4 20c0-4 3.6-6 8-6s8 2 8 6" />
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
                   </svg>
                   <input
-                    name="username"
-                    type="text"
+                    name={mode === "signin" ? "username" : "phone"}
+                    type="tel"
                     required
-                    aria-label="Username"
-                    autoComplete="username"
-                    placeholder="Username"
+                    aria-label="Phone Number"
+                    autoComplete="tel"
+                    placeholder="Phone Number *"
                     className="w-full bg-transparent text-sm text-[#111111] placeholder:text-[#9ca3af] focus:outline-none"
                   />
                 </div>
 
-                {/* Email (Sign Up only) */}
+                {/* Email (Optional on Sign Up) */}
                 {mode === "signup" && (
                   <div className="relative flex items-center border-b border-[#d4d4d4] pb-2 focus-within:border-[#e58e1a]">
                     <svg
@@ -200,10 +225,9 @@ export function AuthModal() {
                     <input
                       name="email"
                       type="email"
-                      required
-                      aria-label="Email"
+                      aria-label="Email (Optional)"
                       autoComplete="email"
-                      placeholder="Email"
+                      placeholder="Email (Optional)"
                       className="w-full bg-transparent text-sm text-[#111111] placeholder:text-[#9ca3af] focus:outline-none"
                     />
                   </div>

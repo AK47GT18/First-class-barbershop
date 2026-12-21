@@ -864,13 +864,15 @@ export function AdminDashboard() {
                 alt="TIMO FIRST CLASS Logo"
                 width={32}
                 height={32}
-                className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
+                className="h-8 w-8 rounded-full object-cover ring-2 ring-[#e58e1a]/50"
               />
               <div>
                 <p className="text-xs font-semibold tracking-tight text-[#111111]">
                   TIMO FIRST CLASS
                 </p>
-                <p className="text-[10px] text-[#6e6e6e]">Admin Control</p>
+                <p className="font-mono text-[10px] font-medium text-[#b45309]">
+                  Admin Control
+                </p>
               </div>
             </div>
             <button
@@ -897,14 +899,14 @@ export function AdminDashboard() {
                   }}
                   className={`flex w-full cursor-pointer items-center justify-between rounded-xl px-3 py-2 text-left text-xs transition-all ${
                     active
-                      ? "border border-[#e5e5e5] bg-white font-semibold text-[#111111] shadow-2xs"
-                      : "font-medium text-[#6e6e6e] hover:bg-white/60 hover:text-[#111111]"
+                      ? "border border-[#e58e1a]/45 bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
+                      : "font-medium text-[#6e6e6e] hover:bg-white/70 hover:text-[#111111]"
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
                     <span
                       className={`shrink-0 ${
-                        active ? "text-[#111111]" : "text-[#737373]"
+                        active ? "text-[#d97706]" : "text-[#737373]"
                       }`}
                     >
                       {item.icon}
@@ -912,7 +914,7 @@ export function AdminDashboard() {
                     {item.label}
                   </span>
                   {item.id === "finance" && lowStockCount > 0 && (
-                    <span className="rounded-full bg-[#111111] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
+                    <span className="rounded-full bg-[#e58e1a] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
                       {lowStockCount}
                     </span>
                   )}
@@ -924,30 +926,34 @@ export function AdminDashboard() {
 
         {/* Bottom Card + User Profile */}
         <div className="space-y-3 pt-4">
-          <div className="rounded-2xl border border-[#e5e5e5] bg-white p-3.5 text-center shadow-2xs">
-            <p className="text-xs font-semibold text-[#111111]">
-              Online Checkout Live
-            </p>
+          <div className="rounded-2xl border border-[#fde68a] bg-[#fffbeb]/70 p-3.5 text-center shadow-2xs">
+            <div className="flex items-center justify-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#e58e1a]" />
+              <p className="text-xs font-semibold text-[#111111]">
+                Online Checkout Live
+              </p>
+            </div>
             <p className="mt-1 text-[11px] leading-snug text-[#6e6e6e]">
-              1,000 MWK = 1 Point · 5% referral active
+              1,000 MWK = 1 Point ·{" "}
+              <span className="font-semibold text-[#b45309]">5% gold rate</span>
             </p>
             <div className="mt-3 grid grid-cols-2 gap-1.5">
               <Link
                 href="/portal"
-                className="rounded-xl border border-[#e5e5e5] py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+                className="rounded-xl border border-[#e58e1a]/30 bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:border-[#e58e1a]"
               >
                 Customer
               </Link>
               <Link
                 href="/barber"
-                className="rounded-xl border border-[#e5e5e5] py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+                className="rounded-xl border border-[#e58e1a]/30 bg-white py-1.5 text-[10px] font-medium text-[#111111] hover:border-[#e58e1a]"
               >
                 Barber
               </Link>
             </div>
             <Link
               href="/"
-              className="mt-2 block w-full rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#262626]"
+              className="mt-2 block w-full rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#d97706]"
             >
               Public Website
             </Link>
@@ -955,14 +961,14 @@ export function AdminDashboard() {
 
           <div className="flex items-center justify-between gap-2 px-1 pt-1">
             <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24] ring-2 ring-[#e58e1a]/40">
                 TB
               </span>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[#111111]">
                   Timo Banda
                 </p>
-                <p className="truncate text-[10px] text-[#6e6e6e]">
+                <p className="truncate text-[10px] font-medium text-[#b45309]">
                   Shop Admin
                 </p>
               </div>
@@ -1022,7 +1028,7 @@ export function AdminDashboard() {
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
               )}
             </button>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-white">
+            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24] ring-2 ring-[#e58e1a]/50">
               TB
             </span>
           </div>
@@ -1042,10 +1048,12 @@ export function AdminDashboard() {
 
         {/* Workspace Content */}
         <div className="flex-1 space-y-5 p-4 md:p-7">
-          {/* Greeting + Date + Primary Black Button */}
+          {/* Greeting + Date + Primary Gold-Accented Button */}
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <p className="text-xs text-[#6e6e6e]">Good afternoon, Timo</p>
+              <p className="font-mono text-[11px] font-semibold tracking-wider text-[#d97706] uppercase">
+                Good afternoon, Timo
+              </p>
               <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[#111111] md:text-[28px]">
                 {section === "dashboard"
                   ? "Here’s your shop overview"
@@ -1057,8 +1065,8 @@ export function AdminDashboard() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5">
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white px-3.5 py-2 text-xs font-medium text-[#111111]">
-                <ClockIcon className="h-3.5 w-3.5 text-[#6e6e6e]" />
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3.5 py-2 text-xs font-medium text-[#b45309]">
+                <ClockIcon className="h-3.5 w-3.5 text-[#d97706]" />
                 <span>{reportPeriod}</span>
               </span>
               <button
@@ -1069,7 +1077,7 @@ export function AdminDashboard() {
                     "CSV"
                   )
                 }
-                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#262626]"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#d97706] px-4 py-2 text-xs font-semibold text-white shadow-2xs transition-colors hover:bg-[#b45309]"
               >
                 <DownloadIcon className="h-3.5 w-3.5" />
                 <span>Export Report</span>
@@ -1114,13 +1122,13 @@ export function AdminDashboard() {
                 ].map((kpi) => (
                   <div
                     key={kpi.label}
-                    className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs"
+                    className="flex flex-col justify-between rounded-2xl border border-[#e5e5e5] border-t-2 border-t-[#e58e1a]/70 bg-white p-5 shadow-2xs"
                   >
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-medium text-[#525252]">
                         {kpi.label}
                       </span>
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full border border-[#e5e5e5] text-[#111111]">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-full border border-[#fde68a] bg-[#fffbeb] text-[#d97706]">
                         <CheckCircleIcon className="h-3.5 w-3.5" />
                       </span>
                     </div>
@@ -1131,7 +1139,7 @@ export function AdminDashboard() {
                           {kpi.value}
                         </p>
                         <p className="mt-1.5 text-[11px] text-[#6e6e6e]">
-                          <span className="font-semibold text-[#111111]">
+                          <span className="font-semibold text-[#d97706]">
                             {kpi.trend}
                           </span>{" "}
                           {kpi.sub}
@@ -1147,7 +1155,7 @@ export function AdminDashboard() {
                             key={i}
                             style={{ height: `${h}px` }}
                             className={`w-[2px] rounded-full ${
-                              i >= 9 ? "bg-[#111111]" : "bg-[#d4d4d4]"
+                              i >= 9 ? "bg-[#e58e1a]" : "bg-[#e5e5e5]"
                             }`}
                           />
                         ))}
@@ -1171,23 +1179,23 @@ export function AdminDashboard() {
                     </div>
                     <div className="flex items-center gap-4 text-xs text-[#525252]">
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#111111]" />
-                        Completed
+                        <span className="h-2 w-2 rounded-full bg-[#e58e1a]" />
+                        Completed (Peak)
                       </span>
                       <span className="flex items-center gap-1.5">
-                        <span className="h-2 w-2 rounded-full bg-[#b3b3b3]" />
+                        <span className="h-2 w-2 rounded-full bg-[#111111]" />
                         Booked
                       </span>
                     </div>
                   </div>
 
                   <div className="relative flex h-52 items-end justify-between gap-1.5 pt-8 sm:gap-2.5">
-                    <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-[#e5e5e5] bg-white px-3 py-2 text-[11px] shadow-sm">
-                      <p className="font-semibold text-[#111111]">
+                    <div className="pointer-events-none absolute top-2 left-1/2 z-10 -translate-x-1/2 rounded-xl border border-[#fde68a] bg-[#fffbeb] px-3 py-2 text-[11px] shadow-sm">
+                      <p className="font-semibold text-[#b45309]">
                         Dec 17, 2026
                       </p>
                       <p className="text-[#525252]">
-                        Completed <strong className="text-[#111111]">28</strong> ·
+                        Completed <strong className="text-[#d97706]">28</strong> ·
                         Booked <strong className="text-[#111111]">18</strong>
                       </p>
                     </div>
@@ -1202,8 +1210,8 @@ export function AdminDashboard() {
                             style={{ height: `${bar.h}%` }}
                             className={`w-full max-w-[18px] rounded-t-md transition-colors ${
                               bar.active
-                                ? "bg-[#111111]"
-                                : "bg-[#e5e5e5] hover:bg-[#a3a3a3]"
+                                ? "bg-[#e58e1a]"
+                                : "bg-[#f3e8d2] hover:bg-[#111111]"
                             }`}
                           />
                         </div>
@@ -1238,7 +1246,7 @@ export function AdminDashboard() {
                           cy="60"
                           r="42"
                           fill="transparent"
-                          stroke="#e5e5e5"
+                          stroke="#f5f5f4"
                           strokeWidth="16"
                         />
                         <circle
@@ -1246,7 +1254,7 @@ export function AdminDashboard() {
                           cy="60"
                           r="42"
                           fill="transparent"
-                          stroke="#111111"
+                          stroke="#e58e1a"
                           strokeWidth="16"
                           strokeDasharray="110 264"
                         />
@@ -1255,7 +1263,7 @@ export function AdminDashboard() {
                           cy="60"
                           r="42"
                           fill="transparent"
-                          stroke="#6e6e6e"
+                          stroke="#111111"
                           strokeWidth="16"
                           strokeDasharray="70 264"
                           strokeDashoffset="-110"
@@ -1265,7 +1273,7 @@ export function AdminDashboard() {
                           cy="60"
                           r="42"
                           fill="transparent"
-                          stroke="#a3a3a3"
+                          stroke="#fbbf24"
                           strokeWidth="16"
                           strokeDasharray="45 264"
                           strokeDashoffset="-180"
@@ -1275,7 +1283,7 @@ export function AdminDashboard() {
                         <p className="font-mono text-xl font-semibold text-[#111111]">
                           48
                         </p>
-                        <p className="text-[10px] text-[#6e6e6e]">Today</p>
+                        <p className="text-[10px] font-medium text-[#b45309]">Today</p>
                       </div>
                     </div>
 
@@ -1285,19 +1293,19 @@ export function AdminDashboard() {
                           label: "Confirmed",
                           count: 18,
                           pct: "37%",
-                          dot: "bg-[#111111]",
+                          dot: "bg-[#e58e1a]",
                         },
                         {
                           label: "In Chair",
                           count: 14,
                           pct: "29%",
-                          dot: "bg-[#6e6e6e]",
+                          dot: "bg-[#111111]",
                         },
                         {
                           label: "Completed",
                           count: 8,
                           pct: "17%",
-                          dot: "bg-[#a3a3a3]",
+                          dot: "bg-[#fbbf24]",
                         },
                         {
                           label: "Pending",
@@ -1364,7 +1372,7 @@ export function AdminDashboard() {
                           className="grid grid-cols-12 items-center gap-2 py-1.5"
                         >
                           <div className="col-span-4 flex items-center gap-2.5">
-                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#f2f2f2] font-mono text-[10px] font-semibold text-[#111111]">
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#fffbeb] font-mono text-[10px] font-semibold text-[#b45309] ring-1 ring-[#fde68a]">
                               {getInitials(row.barber)}
                             </span>
                             <div className="min-w-0">
@@ -1380,13 +1388,13 @@ export function AdminDashboard() {
                           <div className="relative col-span-8 h-9 rounded-xl bg-[#fafafa]">
                             <div
                               style={{ left: row.left, width: row.width }}
-                              className="absolute top-1 bottom-1 flex items-center gap-2 rounded-lg border border-[#e5e5e5] bg-white px-2 shadow-2xs"
+                              className="absolute top-1 bottom-1 flex items-center gap-2 rounded-lg border border-[#fde68a] border-l-2 border-l-[#e58e1a] bg-white px-2 shadow-2xs"
                             >
                               <div className="flex -space-x-1.5">
                                 {row.initials.map((ini) => (
                                   <span
                                     key={ini}
-                                    className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111111] font-mono text-[8px] text-white ring-2 ring-white"
+                                    className="flex h-5 w-5 items-center justify-center rounded-full bg-[#111111] font-mono text-[8px] text-[#fbbf24] ring-2 ring-white"
                                   >
                                     {ini}
                                   </span>
@@ -2265,7 +2273,7 @@ export function AdminDashboard() {
                         }}
                         className={`inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl px-3.5 py-2 text-xs font-medium transition-all ${
                           active
-                            ? "bg-[#111111] text-white shadow-2xs"
+                            ? "border border-[#e58e1a]/50 bg-[#fffbeb] font-semibold text-[#111111] shadow-2xs"
                             : "bg-[#f7f7f7] text-[#525252] hover:bg-[#efefef] hover:text-[#111111]"
                         }`}
                       >
@@ -2534,12 +2542,12 @@ export function AdminDashboard() {
 
                         {(() => {
                           const palette = [
-                            "#111111",
                             "#e58e1a",
+                            "#111111",
+                            "#fbbf24",
+                            "#b45309",
                             "#525252",
-                            "#8c8c8c",
-                            "#b8b8b8",
-                            "#d4d4d4",
+                            "#fde68a",
                           ];
                           const circ = 2 * Math.PI * 42;
                           const slices = filteredReportServices.reduce<

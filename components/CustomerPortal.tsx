@@ -1587,11 +1587,12 @@ export function CustomerPortal() {
                     htmlFor="prof-name"
                     className="text-xs font-medium text-[#525252]"
                   >
-                    Full Name
+                    Full Name <span className="text-[#d97706]">*</span>
                   </label>
                   <input
                     id="prof-name"
                     type="text"
+                    required
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"

@@ -83,21 +83,23 @@ export function SignUpForm() {
   ): string | undefined => {
     const val = nextValues[field].trim();
     if (field === "name" && currentMode === "signup") {
-      if (val.length < 2) return "Please enter your full name.";
+      if (val.length < 2) return "Full name is required.";
     }
-    if (field === "phone" && currentMode === "signup") {
-      if (!/^[+\d\s().-]{7,}$/.test(val)) {
-        return "Enter a valid phone number (at least 7 digits).";
+    if (field === "phone" && (currentMode === "signup" || currentMode === "signin")) {
+      if (!val || !/^[+\d\s().-]{7,}$/.test(val)) {
+        return "Valid phone number is required (at least 7 digits).";
       }
     }
-    if (
-      field === "email" &&
-      (currentMode === "signup" ||
-        currentMode === "signin" ||
-        currentMode === "forgot-email")
-    ) {
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
-        return "Enter a valid email address.";
+    if (field === "email") {
+      if (currentMode === "signup") {
+        // Email is optional during profile creation (BR-09 / REG-02)
+        if (val.length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          return "Enter a valid email address or leave blank.";
+        }
+      } else if (currentMode === "forgot-email") {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val)) {
+          return "Enter a valid email address.";
+        }
       }
     }
     if (
@@ -191,7 +193,7 @@ export function SignUpForm() {
     e.preventDefault();
 
     const fieldsByMode: Record<AuthMode, (keyof FieldErrors)[]> = {
-      signin: ["email", "password"],
+      signin: ["phone", "password"],
       signup: ["name", "phone", "email", "password", "confirmPassword"],
       "forgot-email": ["email"],
       "forgot-otp": ["otp"],
@@ -231,14 +233,10 @@ export function SignUpForm() {
       return;
     }
 
-    const pkgTitle =
-      SERVICE_PACKAGES.find((p) => p.slug === selectedPackage)?.title ??
-      "Signature Cut";
-
     setSubmitted({
-      name: values.name.trim() || values.email.split("@")[0],
-      email: values.email.trim(),
-      pkg: pkgTitle,
+      name: values.name.trim() || values.phone.trim(),
+      email: values.email.trim() || values.phone.trim(),
+      pkg: "Digital QR Loyalty Card",
       mode,
     });
   };
@@ -384,53 +382,55 @@ export function SignUpForm() {
               </p>
             </div>
 
-            {mode === "signup" && (
+            {(mode === "signup" || mode === "signin") && (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div
-                  key={`name-${shakeFields.name ?? 0}`}
-                  className={`flex flex-col gap-1.5 ${
-                    shakeFields.name ? "input-shake" : ""
-                  }`}
-                >
-                  <label
-                    htmlFor="auth-name"
-                    className="text-xs font-medium text-[#111111]"
+                {mode === "signup" && (
+                  <div
+                    key={`name-${shakeFields.name ?? 0}`}
+                    className={`flex flex-col gap-1.5 ${
+                      shakeFields.name ? "input-shake" : ""
+                    }`}
                   >
-                    Full name <span aria-hidden="true">*</span>
-                  </label>
-                  <input
-                    id="auth-name"
-                    name="name"
-                    type="text"
-                    required
-                    autoComplete="name"
-                    enterKeyHint="next"
-                    placeholder="Marcus Sterling"
-                    value={values.name}
-                    onChange={(e) => handleChange("name", e.target.value)}
-                    onBlur={() => handleBlur("name")}
-                    aria-invalid={Boolean(errors.name)}
-                    aria-describedby={errors.name ? "auth-name-err" : undefined}
-                    className="field-input h-10 rounded-xl px-3.5 text-sm"
-                  />
-                  {errors.name && (
-                    <p id="auth-name-err" className="text-xs text-[#dc2626]">
-                      {errors.name}
-                    </p>
-                  )}
-                </div>
+                    <label
+                      htmlFor="auth-name"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Full name <span className="text-[#d97706]" aria-hidden="true">*</span>
+                    </label>
+                    <input
+                      id="auth-name"
+                      name="name"
+                      type="text"
+                      required
+                      autoComplete="name"
+                      enterKeyHint="next"
+                      placeholder="Chisomo Banda"
+                      value={values.name}
+                      onChange={(e) => handleChange("name", e.target.value)}
+                      onBlur={() => handleBlur("name")}
+                      aria-invalid={Boolean(errors.name)}
+                      aria-describedby={errors.name ? "auth-name-err" : undefined}
+                      className="field-input h-10 rounded-xl px-3.5 text-sm"
+                    />
+                    {errors.name && (
+                      <p id="auth-name-err" className="text-xs text-[#dc2626]">
+                        {errors.name}
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div
                   key={`phone-${shakeFields.phone ?? 0}`}
                   className={`flex flex-col gap-1.5 ${
-                    shakeFields.phone ? "input-shake" : ""
-                  }`}
+                    mode === "signin" ? "sm:col-span-2" : ""
+                  } ${shakeFields.phone ? "input-shake" : ""}`}
                 >
                   <label
                     htmlFor="auth-phone"
                     className="text-xs font-medium text-[#111111]"
                   >
-                    Phone number <span aria-hidden="true">*</span>
+                    Phone number <span className="text-[#d97706]" aria-hidden="true">*</span>
                   </label>
                   <input
                     id="auth-phone"
@@ -439,7 +439,7 @@ export function SignUpForm() {
                     required
                     autoComplete="tel"
                     enterKeyHint="next"
-                    placeholder="+1 (212) 555-0148"
+                    placeholder="+265 999 000 000"
                     value={values.phone}
                     onChange={(e) => handleChange("phone", e.target.value)}
                     onBlur={() => handleBlur("phone")}
@@ -458,10 +458,8 @@ export function SignUpForm() {
               </div>
             )}
 
-            {/* Email (Sign Up, Sign In, Forgot Email) */}
-            {(mode === "signup" ||
-              mode === "signin" ||
-              mode === "forgot-email") && (
+            {/* Email (Optional on Sign Up per REG-02; Required on Forgot Password) */}
+            {(mode === "signup" || mode === "forgot-email") && (
               <div
                 key={`email-${shakeFields.email ?? 0}`}
                 className={`flex flex-col gap-1.5 ${
@@ -472,19 +470,24 @@ export function SignUpForm() {
                   htmlFor="auth-email"
                   className="text-xs font-medium text-[#111111]"
                 >
-                  Email address <span aria-hidden="true">*</span>
+                  Email address{" "}
+                  {mode === "signup" ? (
+                    <span className="font-normal text-[#6e6e6e]">(Optional)</span>
+                  ) : (
+                    <span className="text-[#d97706]" aria-hidden="true">*</span>
+                  )}
                 </label>
                 <input
                   id="auth-email"
                   name="email"
                   type="email"
-                  required
+                  required={mode === "forgot-email"}
                   autoComplete="email"
                   autoCorrect="off"
                   autoCapitalize="none"
                   spellCheck={false}
                   enterKeyHint="next"
-                  placeholder="you@example.com"
+                  placeholder="you@example.com (optional)"
                   value={values.email}
                   onChange={(e) => handleChange("email", e.target.value)}
                   onBlur={() => handleBlur("email")}
@@ -727,55 +730,6 @@ export function SignUpForm() {
                     )}
                   </div>
                 )}
-              </div>
-            )}
-
-            {mode === "signup" && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="auth-package"
-                    className="text-xs font-medium text-[#111111]"
-                  >
-                    Preferred ritual
-                  </label>
-                  <select
-                    id="auth-package"
-                    name="package"
-                    value={selectedPackage}
-                    onChange={(e) => setSelectedPackage(e.target.value)}
-                    className="field-input h-10 rounded-xl px-3.5 text-sm"
-                  >
-                    {SERVICE_PACKAGES.map((pkg) => (
-                      <option key={pkg.id} value={pkg.slug}>
-                        {pkg.title} ({pkg.price})
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label
-                    htmlFor="auth-barber"
-                    className="text-xs font-medium text-[#111111]"
-                  >
-                    Preferred barber
-                  </label>
-                  <select
-                    id="auth-barber"
-                    name="barber"
-                    value={selectedBarber}
-                    onChange={(e) => setSelectedBarber(e.target.value)}
-                    className="field-input h-10 rounded-xl px-3.5 text-sm"
-                  >
-                    <option value="any">First Available Master</option>
-                    {MASTER_BARBERS.map((barber) => (
-                      <option key={barber.id} value={barber.id}>
-                        {barber.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
               </div>
             )}
 

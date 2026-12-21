@@ -301,8 +301,7 @@ export function BarberPortal() {
 
   const [walkName, setWalkName] = useState("");
   const [walkPhone, setWalkPhone] = useState("");
-  const [walkPin, setWalkPin] = useState("");
-  const [walkCardCode, setWalkCardCode] = useState("FCB-9C21A4");
+  const [walkEmail, setWalkEmail] = useState("");
   const [walkMsg, setWalkMsg] = useState("");
 
   const [copiedRef, setCopiedRef] = useState(false);
@@ -393,16 +392,13 @@ export function BarberPortal() {
 
   const handleRegisterWalkIn = (e: FormEvent) => {
     e.preventDefault();
-    if (
-      !walkName.trim() ||
-      walkPhone.trim().length < 7 ||
-      walkPin.length !== 6
-    ) {
-      setWalkMsg("Enter name, valid Malawian phone, and 6-digit PIN.");
+    if (!walkName.trim() || walkPhone.trim().length < 7) {
+      setWalkMsg("Customer full name and a valid Malawian phone number are required.");
       return;
     }
+    const generatedCode = `FCB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
     const newCust: CheckedInCustomer = {
-      code: walkCardCode.trim().toUpperCase() || "FCB-NEW001",
+      code: generatedCode,
       name: walkName.trim(),
       phone: walkPhone.trim(),
       points: 0,
@@ -414,7 +410,7 @@ export function BarberPortal() {
     );
     setWalkName("");
     setWalkPhone("");
-    setWalkPin("");
+    setWalkEmail("");
   };
 
   const handleCopyRef = async () => {
@@ -925,11 +921,11 @@ export function BarberPortal() {
             >
               <div>
                 <h1 className="text-base font-semibold text-[#111111]">
-                  Register Walk-In &amp; Link Physical Card (REG-10)
+                  Register Walk-In &amp; Generate QR Loyalty Code (REG-10)
                 </h1>
                 <p className="text-xs text-[#6e6e6e]">
-                  Customer is linked to you as Referring Barber for 5% daily
-                  commission.
+                  Name &amp; Malawian phone are required; email is optional and
+                  linking auto-credits your 5% referral commission.
                 </p>
               </div>
 
@@ -971,43 +967,22 @@ export function BarberPortal() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="walk-pin"
-                    className="text-xs font-medium text-[#111111]"
-                  >
-                    6-Digit PIN *
-                  </label>
-                  <input
-                    id="walk-pin"
-                    type="password"
-                    inputMode="numeric"
-                    maxLength={6}
-                    required
-                    value={walkPin}
-                    onChange={(e) =>
-                      setWalkPin(e.target.value.replace(/\D/g, "").slice(0, 6))
-                    }
-                    placeholder="6 digits"
-                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <label
-                    htmlFor="walk-card"
-                    className="text-xs font-medium text-[#111111]"
-                  >
-                    Physical Card Code
-                  </label>
-                  <input
-                    id="walk-card"
-                    type="text"
-                    value={walkCardCode}
-                    onChange={(e) => setWalkCardCode(e.target.value)}
-                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
-                  />
-                </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="walk-email"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Email Address{" "}
+                  <span className="font-normal text-[#6e6e6e]">(Optional)</span>
+                </label>
+                <input
+                  id="walk-email"
+                  type="email"
+                  value={walkEmail}
+                  onChange={(e) => setWalkEmail(e.target.value)}
+                  placeholder="client@example.com (optional)"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
               </div>
 
               {walkMsg && (
