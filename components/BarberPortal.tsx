@@ -463,7 +463,6 @@ export function BarberPortal() {
     });
   };
 
-  const [walkMsg, setWalkMsg] = useState("");
   const [walkErrors, setWalkErrors] = useState<{
     name?: string;
     phone?: string;
