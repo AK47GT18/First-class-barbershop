@@ -306,6 +306,9 @@ export function AdminDashboard() {
   >("Cuts & Styling");
   const [newServiceDuration, setNewServiceDuration] = useState("45");
   const [catalogFilter, setCatalogFilter] = useState<string>("All");
+  const [userMgmtTab, setUserMgmtTab] = useState<"customers" | "barbers">(
+    "customers"
+  );
   const [adminFieldErrors, setAdminFieldErrors] = useState<
     Record<string, string | undefined>
   >({});
@@ -2390,27 +2393,73 @@ export function AdminDashboard() {
             </div>
           )}
 
-          {/* ================= 3. CUSTOMERS & QR CARDS ================= */}
+          {/* ================= 3. USER MANAGEMENT: CUSTOMERS, QR CARDS & BARBERS ================= */}
           {section === "customers" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h2 className="text-sm font-semibold text-[#111111]">
-                    Registered Users, Customers &amp; QR Cards (MGT-04)
+                    User Management — Customers &amp; Barbers (MGT-01 / MGT-04)
                   </h2>
                   <p className="text-xs text-[#6e6e6e]">
-                    Add customer accounts, edit referring barbers, adjust points,
-                    or issue replacement physical cards.
+                    Add and manage customer accounts, QR cards, points, and
+                    barber profiles from one place.
                   </p>
                 </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setAddCustomerDrawerOpen(true)}
+                    className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
+                  >
+                    + Add Customer
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setAddStaffDrawerOpen(true)}
+                    className="cursor-pointer rounded-xl border border-[#e5e5e5] bg-white px-4 py-2 text-xs font-medium text-[#111111] transition-colors hover:border-[#111111]"
+                  >
+                    + Add Barber
+                  </button>
+                </div>
+              </div>
+
+              {/* Segmented Switcher: Customers vs Barbers */}
+              <div
+                role="tablist"
+                aria-label="User management directory"
+                className="inline-flex rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-1"
+              >
                 <button
                   type="button"
-                  onClick={() => setAddCustomerDrawerOpen(true)}
-                  className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
+                  role="tab"
+                  aria-selected={userMgmtTab === "customers"}
+                  onClick={() => setUserMgmtTab("customers")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    userMgmtTab === "customers"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#525252] hover:text-[#111111]"
+                  }`}
                 >
-                  + Add Customer / User
+                  Customers &amp; QR ({customers.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={userMgmtTab === "barbers"}
+                  onClick={() => setUserMgmtTab("barbers")}
+                  className={`cursor-pointer rounded-lg px-3.5 py-1.5 text-xs font-medium transition-colors ${
+                    userMgmtTab === "barbers"
+                      ? "bg-[#111111] text-white"
+                      : "text-[#525252] hover:text-[#111111]"
+                  }`}
+                >
+                  Barbers &amp; Staff ({staff.length})
                 </button>
               </div>
+
+              {userMgmtTab === "customers" ? (
+                <>
 
               {/* Mobile Card List (Customers) */}
               <div className="space-y-3 md:hidden">
@@ -2568,6 +2617,188 @@ export function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+                </>
+              ) : (
+                <>
+                  {/* Mobile Card List (Barbers & Staff inside User Management) */}
+                  <div className="space-y-3 md:hidden">
+                    {staff
+                      .filter(
+                        (s) =>
+                          !q ||
+                          s.name.toLowerCase().includes(q) ||
+                          s.role.toLowerCase().includes(q)
+                      )
+                      .map((s) => {
+                        const comm = Math.round(
+                          (s.monthSalesMwk * rules.commissionPercent) / 100
+                        );
+                        const meta = staffScheduleMap[s.id];
+                        return (
+                          <div
+                            key={s.id}
+                            className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex items-center gap-2.5">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-[#fbbf24]">
+                                  {getInitials(s.name)}
+                                </span>
+                                <div>
+                                  <p className="font-semibold text-[#111111]">
+                                    {s.name}
+                                  </p>
+                                  <p className="text-[11px] text-[#6e6e6e]">
+                                    {s.role} · {meta?.workingDays ?? "Mon – Sat"}
+                                  </p>
+                                </div>
+                              </div>
+                              <span
+                                className={`inline-flex shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-medium ${
+                                  s.active
+                                    ? "bg-[#111111] text-white"
+                                    : "bg-[#efefef] text-[#6e6e6e]"
+                                }`}
+                              >
+                                {s.active ? "Active" : "Deactivated"}
+                              </span>
+                            </div>
+
+                            <div className="mt-3 grid grid-cols-3 gap-2 border-t border-[#eaeaea] pt-2.5 text-[11px]">
+                              <div>
+                                <span className="text-[#8c8c8c]">Referred</span>
+                                <p className="font-mono font-medium text-[#111111]">
+                                  {s.referredCustomers}
+                                </p>
+                              </div>
+                              <div>
+                                <span className="text-[#8c8c8c]">Sales</span>
+                                <p className="font-mono font-medium text-[#111111]">
+                                  {formatMwk(s.monthSalesMwk)}
+                                </p>
+                              </div>
+                              <div className="text-right">
+                                <span className="text-[#8c8c8c]">
+                                  {rules.commissionPercent}% Comm
+                                </span>
+                                <p className="font-mono font-semibold text-[#d97706]">
+                                  {formatMwk(comm)}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="mt-3 flex flex-wrap gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingStaff(s)}
+                                className="flex-1 cursor-pointer rounded-xl border border-[#e5e5e5] bg-white py-2 text-[11px] font-medium text-[#111111]"
+                              >
+                                Manage
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => requestToggleStaffActive(s)}
+                                className="flex-1 cursor-pointer rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white"
+                              >
+                                {s.active ? "Deactivate" : "Activate"}
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                  </div>
+
+                  {/* Desktop Table (Barbers & Staff inside User Management) */}
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full min-w-[700px] text-left text-xs">
+                      <thead className="border-b border-[#ececec] text-[#6e6e6e]">
+                        <tr>
+                          <th className="py-3 font-medium">Barber / Staff</th>
+                          <th className="py-3 font-medium">Role &amp; Schedule</th>
+                          <th className="py-3 font-medium">Referred</th>
+                          <th className="py-3 font-medium">Month Sales</th>
+                          <th className="py-3 font-medium">Status</th>
+                          <th className="py-3 font-medium">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f2f2f2]">
+                        {staff
+                          .filter(
+                            (s) =>
+                              !q ||
+                              s.name.toLowerCase().includes(q) ||
+                              s.role.toLowerCase().includes(q)
+                          )
+                          .map((s) => {
+                            const meta = staffScheduleMap[s.id];
+                            return (
+                              <tr key={s.id} className="hover:bg-[#fafafa]">
+                                <td className="py-3.5 font-medium text-[#111111]">
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-[#fbbf24]">
+                                      {getInitials(s.name)}
+                                    </span>
+                                    <div>
+                                      <p className="font-semibold text-[#111111]">
+                                        {s.name}
+                                      </p>
+                                      {meta?.specialty && (
+                                        <p className="text-[11px] text-[#6e6e6e]">
+                                          {meta.specialty}
+                                        </p>
+                                      )}
+                                    </div>
+                                  </div>
+                                </td>
+                                <td className="py-3.5 text-[#525252]">
+                                  <p>{s.role}</p>
+                                  <p className="font-mono text-[10px] text-[#8c8c8c]">
+                                    {meta?.workingDays ?? "Mon – Sat"}
+                                  </p>
+                                </td>
+                                <td className="py-3.5 font-mono text-[#525252]">
+                                  {s.referredCustomers}
+                                </td>
+                                <td className="py-3.5 font-mono text-[#111111]">
+                                  {formatMwk(s.monthSalesMwk)}
+                                </td>
+                                <td className="py-3.5">
+                                  <span
+                                    className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-medium ${
+                                      s.active
+                                        ? "bg-[#111111] text-white"
+                                        : "bg-[#efefef] text-[#6e6e6e]"
+                                    }`}
+                                  >
+                                    {s.active ? "Active" : "Deactivated"}
+                                  </span>
+                                </td>
+                                <td className="py-3.5">
+                                  <div className="flex flex-wrap gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingStaff(s)}
+                                      className="cursor-pointer rounded-lg bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#262626]"
+                                    >
+                                      Manage
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => requestToggleStaffActive(s)}
+                                      className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#f2f2f2]"
+                                    >
+                                      {s.active ? "Deactivate" : "Activate"}
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
+              )}
             </div>
           )}
 
