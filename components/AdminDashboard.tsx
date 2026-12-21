@@ -30,6 +30,7 @@ import {
   TopRightToastStack,
   type TopRightToastItem,
 } from "./TopRightToast";
+import { PaginationBar } from "./PaginationBar";
 import {
   AlertTriangleIcon,
   BarChartIcon,
@@ -309,6 +310,11 @@ export function AdminDashboard() {
   const [userMgmtTab, setUserMgmtTab] = useState<"customers" | "barbers">(
     "customers"
   );
+  const ADMIN_PAGE_SIZE = 5;
+  const [bookingsPage, setBookingsPage] = useState(1);
+  const [customersPage, setCustomersPage] = useState(1);
+  const [staffPage, setStaffPage] = useState(1);
+  const [auditPage, setAuditPage] = useState(1);
   const [adminFieldErrors, setAdminFieldErrors] = useState<
     Record<string, string | undefined>
   >({});
@@ -1336,6 +1342,69 @@ export function AdminDashboard() {
   const currentLabel =
     NAV_ITEMS.find((i) => i.id === section)?.label ?? "Overview";
 
+  const filteredBookingsList = bookings.filter(
+    (b) =>
+      (bookingFilter === "All" || b.status === bookingFilter) &&
+      (!q ||
+        b.customer.toLowerCase().includes(q) ||
+        b.paymentRef.toLowerCase().includes(q))
+  );
+  const safeBookingsPage = Math.min(
+    bookingsPage,
+    Math.max(1, Math.ceil(filteredBookingsList.length / ADMIN_PAGE_SIZE))
+  );
+  const pagedBookings = filteredBookingsList.slice(
+    (safeBookingsPage - 1) * ADMIN_PAGE_SIZE,
+    safeBookingsPage * ADMIN_PAGE_SIZE
+  );
+
+  const filteredCustomersList = customers.filter(
+    (c) =>
+      !q ||
+      c.name.toLowerCase().includes(q) ||
+      c.code.toLowerCase().includes(q) ||
+      c.phone.includes(q)
+  );
+  const safeCustomersPage = Math.min(
+    customersPage,
+    Math.max(1, Math.ceil(filteredCustomersList.length / ADMIN_PAGE_SIZE))
+  );
+  const pagedCustomers = filteredCustomersList.slice(
+    (safeCustomersPage - 1) * ADMIN_PAGE_SIZE,
+    safeCustomersPage * ADMIN_PAGE_SIZE
+  );
+
+  const filteredStaffList = staff.filter(
+    (s) =>
+      !q ||
+      s.name.toLowerCase().includes(q) ||
+      s.role.toLowerCase().includes(q)
+  );
+  const safeStaffPage = Math.min(
+    staffPage,
+    Math.max(1, Math.ceil(filteredStaffList.length / ADMIN_PAGE_SIZE))
+  );
+  const pagedStaff = filteredStaffList.slice(
+    (safeStaffPage - 1) * ADMIN_PAGE_SIZE,
+    safeStaffPage * ADMIN_PAGE_SIZE
+  );
+
+  const filteredAuditList = auditLog.filter(
+    (a) =>
+      !q ||
+      a.user.toLowerCase().includes(q) ||
+      a.action.toLowerCase().includes(q) ||
+      a.record.toLowerCase().includes(q)
+  );
+  const safeAuditPage = Math.min(
+    auditPage,
+    Math.max(1, Math.ceil(filteredAuditList.length / ADMIN_PAGE_SIZE))
+  );
+  const pagedAudit = filteredAuditList.slice(
+    (safeAuditPage - 1) * ADMIN_PAGE_SIZE,
+    safeAuditPage * ADMIN_PAGE_SIZE
+  );
+
   return (
     <div className="flex min-h-[100svh] w-full bg-[#fafafa] text-[#111111]">
       {sidebarOpen && (
@@ -2229,15 +2298,7 @@ export function AdminDashboard() {
 
               {/* Mobile Card List (Bookings) */}
               <div className="space-y-3 md:hidden">
-                {bookings
-                  .filter(
-                    (b) =>
-                      (bookingFilter === "All" || b.status === bookingFilter) &&
-                      (!q ||
-                        b.customer.toLowerCase().includes(q) ||
-                        b.paymentRef.toLowerCase().includes(q))
-                  )
-                  .map((b) => (
+                {pagedBookings.map((b) => (
                     <div
                       key={b.id}
                       className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
@@ -2321,16 +2382,7 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f2f2f2]">
-                    {bookings
-                      .filter(
-                        (b) =>
-                          (bookingFilter === "All" ||
-                            b.status === bookingFilter) &&
-                          (!q ||
-                            b.customer.toLowerCase().includes(q) ||
-                            b.paymentRef.toLowerCase().includes(q))
-                      )
-                      .map((b) => (
+                    {pagedBookings.map((b) => (
                         <tr key={b.id} className="hover:bg-[#fafafa]">
                           <td className="py-3.5 font-medium text-[#111111]">
                             <div className="flex items-center gap-2.5">
@@ -2390,6 +2442,13 @@ export function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+
+              <PaginationBar
+                currentPage={safeBookingsPage}
+                totalItems={filteredBookingsList.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={setBookingsPage}
+              />
             </div>
           )}
 
@@ -2463,15 +2522,7 @@ export function AdminDashboard() {
 
               {/* Mobile Card List (Customers) */}
               <div className="space-y-3 md:hidden">
-                {customers
-                  .filter(
-                    (c) =>
-                      !q ||
-                      c.name.toLowerCase().includes(q) ||
-                      c.code.toLowerCase().includes(q) ||
-                      c.phone.includes(q)
-                  )
-                  .map((c) => (
+                {pagedCustomers.map((c) => (
                     <div
                       key={c.id}
                       className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 text-xs"
@@ -2543,15 +2594,7 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f2f2f2]">
-                    {customers
-                      .filter(
-                        (c) =>
-                          !q ||
-                          c.name.toLowerCase().includes(q) ||
-                          c.code.toLowerCase().includes(q) ||
-                          c.phone.includes(q)
-                      )
-                      .map((c) => (
+                    {pagedCustomers.map((c) => (
                         <tr key={c.id} className="hover:bg-[#fafafa]">
                           <td className="py-3.5 font-mono font-medium text-[#111111]">
                             {c.code}
@@ -2617,19 +2660,19 @@ export function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+
+              <PaginationBar
+                currentPage={safeCustomersPage}
+                totalItems={filteredCustomersList.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={setCustomersPage}
+              />
                 </>
               ) : (
                 <>
                   {/* Mobile Card List (Barbers & Staff inside User Management) */}
                   <div className="space-y-3 md:hidden">
-                    {staff
-                      .filter(
-                        (s) =>
-                          !q ||
-                          s.name.toLowerCase().includes(q) ||
-                          s.role.toLowerCase().includes(q)
-                      )
-                      .map((s) => {
+                    {pagedStaff.map((s) => {
                         const comm = Math.round(
                           (s.monthSalesMwk * rules.commissionPercent) / 100
                         );
@@ -2722,14 +2765,7 @@ export function AdminDashboard() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#f2f2f2]">
-                        {staff
-                          .filter(
-                            (s) =>
-                              !q ||
-                              s.name.toLowerCase().includes(q) ||
-                              s.role.toLowerCase().includes(q)
-                          )
-                          .map((s) => {
+                        {pagedStaff.map((s) => {
                             const meta = staffScheduleMap[s.id];
                             return (
                               <tr key={s.id} className="hover:bg-[#fafafa]">
@@ -2797,6 +2833,13 @@ export function AdminDashboard() {
                       </tbody>
                     </table>
                   </div>
+
+                  <PaginationBar
+                    currentPage={safeStaffPage}
+                    totalItems={filteredStaffList.length}
+                    pageSize={ADMIN_PAGE_SIZE}
+                    onPageChange={setStaffPage}
+                  />
                 </>
               )}
             </div>
@@ -5689,15 +5732,7 @@ export function AdminDashboard() {
 
               {/* Mobile Card List (Audit Log) */}
               <div className="space-y-2.5 md:hidden">
-                {auditLog
-                  .filter(
-                    (a) =>
-                      !q ||
-                      a.user.toLowerCase().includes(q) ||
-                      a.action.toLowerCase().includes(q) ||
-                      a.record.toLowerCase().includes(q)
-                  )
-                  .map((entry) => (
+                {pagedAudit.map((entry) => (
                     <div
                       key={entry.id}
                       className="rounded-xl border border-[#ececec] bg-[#fafafa] p-3.5 text-xs"
@@ -5731,15 +5766,7 @@ export function AdminDashboard() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#f2f2f2]">
-                    {auditLog
-                      .filter(
-                        (a) =>
-                          !q ||
-                          a.user.toLowerCase().includes(q) ||
-                          a.action.toLowerCase().includes(q) ||
-                          a.record.toLowerCase().includes(q)
-                      )
-                      .map((entry) => (
+                    {pagedAudit.map((entry) => (
                         <tr key={entry.id} className="hover:bg-[#fafafa]">
                           <td className="py-3.5 font-mono text-[#6e6e6e]">
                             {entry.timestamp}
@@ -5760,6 +5787,13 @@ export function AdminDashboard() {
                   </tbody>
                 </table>
               </div>
+
+              <PaginationBar
+                currentPage={safeAuditPage}
+                totalItems={filteredAuditList.length}
+                pageSize={ADMIN_PAGE_SIZE}
+                onPageChange={setAuditPage}
+              />
             </div>
           )}
 
