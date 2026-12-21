@@ -124,6 +124,54 @@ export default function ContactPage() {
           </p>
         </div>
       </Reveal>
+
+      {/* Compact Full-Width Location Map & Directions Section */}
+      <Reveal className="pb-4">
+        <div className="grid grid-cols-1 overflow-hidden rounded-3xl border border-[#e5e5e5] bg-[#f7f7f7] lg:grid-cols-12">
+          {/* Embedded Map Filling Height Cleanly */}
+          <div className="relative h-[220px] w-full bg-[#e5e5e5] sm:h-[250px] lg:col-span-8 lg:h-[260px]">
+            <iframe
+              title="TIMO FIRST CLASS Barber Shop Location — Chirimba along M1 Road, Lunzu Stage, Blantyre"
+              src="https://maps.google.com/maps?q=Chirimba%20M1%20Road%20Lunzu%20Stage%20Blantyre%20Malawi&t=&z=15&ie=UTF8&iwloc=&output=embed"
+              loading="lazy"
+              referrerPolicy="no-referrer-when-downgrade"
+              className="h-full w-full border-0 grayscale contrast-110"
+            />
+          </div>
+
+          {/* Directions Panel */}
+          <div className="flex flex-col justify-between gap-4 p-6 lg:col-span-4">
+            <div className="space-y-2">
+              <p className="font-mono text-[11px] font-semibold tracking-wider text-[#d97706] uppercase">
+                Location &amp; Directions
+              </p>
+              <h2 className="text-base font-semibold text-[#111111]">
+                {SITE_INFO.address}
+              </h2>
+              <p className="text-xs leading-relaxed text-[#6e6e6e]">
+                Located directly along the M1 Road at Lunzu Stage in Chirimba,{" "}
+                {SITE_INFO.city}. Easy access with spacious parking and our
+                waiting lounge inside.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <a
+                href="https://www.google.com/maps/dir/?api=1&destination=Chirimba+M1+Road+Lunzu+Stage+Blantyre+Malawi"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
+              >
+                <span>Get Directions</span>
+                <span aria-hidden="true">↗</span>
+              </a>
+              <span className="font-mono text-[11px] text-[#6e6e6e]">
+                Open Daily · 7AM – 8PM
+              </span>
+            </div>
+          </div>
+        </div>
+      </Reveal>
       </div>
 
       {/* Pre-Footer CTA (Full-bleed section) */}

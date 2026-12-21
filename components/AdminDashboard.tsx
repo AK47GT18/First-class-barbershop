@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from "react";
 import {
   INITIAL_AUDIT_LOG,
   INITIAL_BOOKINGS,
@@ -30,6 +30,7 @@ import {
   BarChartIcon,
   BellIcon,
   CalendarIcon,
+  CameraIcon,
   CheckCircleIcon,
   ClockIcon,
   CloseIcon,
@@ -42,6 +43,7 @@ import {
   ShieldLockIcon,
   SlidersIcon,
   TagIcon,
+  UserIcon,
   UsersIcon,
   WalletIcon,
 } from "./PortalIcons";
@@ -55,7 +57,8 @@ type SectionId =
   | "promotions"
   | "finance"
   | "reports"
-  | "audit";
+  | "audit"
+  | "profile";
 
 type ReportId =
   | "sales"
@@ -119,6 +122,11 @@ const NAV_ITEMS: { id: SectionId; label: string; icon: ReactNode }[] = [
     id: "audit",
     label: "Audit Log",
     icon: <ShieldLockIcon className="h-4 w-4" />,
+  },
+  {
+    id: "profile",
+    label: "My Profile",
+    icon: <UserIcon className="h-4 w-4" />,
   },
 ];
 
@@ -242,6 +250,85 @@ export function AdminDashboard() {
   const [newStaffRole, setNewStaffRole] = useState<
     "Barber" | "Manager" | "Administrator"
   >("Barber");
+
+  // Admin Profile state
+  const [adminName, setAdminName] = useState("Timo Banda");
+  const [adminRoleTitle, setAdminRoleTitle] = useState(
+    "Shop Owner & Administrator"
+  );
+  const [adminPhone, setAdminPhone] = useState(SITE_INFO.phone);
+  const [adminEmail, setAdminEmail] = useState(SITE_INFO.email);
+  const [adminAvatarUrl, setAdminAvatarUrl] = useState<string | null>(null);
+  const [adminTwoFactor, setAdminTwoFactor] = useState(true);
+  const [adminIdleTimeout, setAdminIdleTimeout] = useState<15 | 30 | 60>(30);
+  const [adminCurrPass, setAdminCurrPass] = useState("");
+  const [adminNewPass, setAdminNewPass] = useState("");
+  const [adminConfirmPass, setAdminConfirmPass] = useState("");
+
+  const adminInitials = getInitials(adminName) || "TB";
+
+  const handleAdminAvatarUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAdminAvatarUrl(reader.result);
+        appendAudit("ADMIN_PHOTO_UPDATED", `${adminName} updated profile photo`);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleSaveAdminProfile = (e: FormEvent) => {
+    e.preventDefault();
+    if (!adminName.trim() || !adminPhone.trim()) {
+      setAlertModal({
+        title: "Name & Phone Required",
+        description: "Admin full name and shop phone number cannot be empty.",
+        tone: "warning",
+      });
+      return;
+    }
+    appendAudit(
+      "ADMIN_PROFILE_UPDATED",
+      `${adminName.trim()} (${adminPhone.trim()})`
+    );
+    setAlertModal({
+      title: "Admin Profile Updated",
+      description: `Saved details for ${adminName.trim()} and logged update to the Audit Log.`,
+      tone: "success",
+    });
+  };
+
+  const handleUpdateAdminPassword = (e: FormEvent) => {
+    e.preventDefault();
+    if (adminNewPass.length < 8) {
+      setAlertModal({
+        title: "Password Too Short",
+        description: "New admin password must be at least 8 characters.",
+        tone: "warning",
+      });
+      return;
+    }
+    if (adminNewPass !== adminConfirmPass) {
+      setAlertModal({
+        title: "Passwords Do Not Match",
+        description: "Ensure the new password and confirmation match exactly.",
+        tone: "warning",
+      });
+      return;
+    }
+    setAdminCurrPass("");
+    setAdminNewPass("");
+    setAdminConfirmPass("");
+    appendAudit("ADMIN_PASSWORD_UPDATED", `${adminName} rotated login password`);
+    setAlertModal({
+      title: "Password Updated",
+      description: "Your administrator password has been rotated securely.",
+      tone: "success",
+    });
+  };
 
   const appendAudit = (action: string, record: string) => {
     setAuditLog((prev) => [
@@ -959,21 +1046,37 @@ export function AdminDashboard() {
             </Link>
           </div>
 
-          <div className="flex items-center justify-between gap-2 px-1 pt-1">
-            <div className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
-                TB
-              </span>
+          <button
+            type="button"
+            onClick={() => {
+              setSection("profile");
+              setSidebarOpen(false);
+            }}
+            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2 py-1.5 text-left transition-colors hover:bg-white"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              {adminAvatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={adminAvatarUrl}
+                  alt={adminName}
+                  className="h-8 w-8 shrink-0 rounded-full object-cover"
+                />
+              ) : (
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
+                  {adminInitials}
+                </span>
+              )}
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[#111111]">
-                  Timo Banda
+                  {adminName}
                 </p>
                 <p className="truncate text-[10px] font-medium text-[#b45309]">
-                  Shop Admin
+                  My Profile
                 </p>
               </div>
             </div>
-          </div>
+          </button>
         </div>
       </aside>
 
@@ -1028,9 +1131,23 @@ export function AdminDashboard() {
                 <span className="absolute -top-0.5 -right-0.5 h-2 w-2 rounded-full bg-[#e58e1a]" />
               )}
             </button>
-            <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]">
-              TB
-            </span>
+            <button
+              type="button"
+              onClick={() => setSection("profile")}
+              aria-label="Open admin profile"
+              className="flex h-9 w-9 cursor-pointer items-center justify-center overflow-hidden rounded-full bg-[#111111] font-mono text-[10px] font-semibold text-[#fbbf24]"
+            >
+              {adminAvatarUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={adminAvatarUrl}
+                  alt={adminName}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                adminInitials
+              )}
+            </button>
           </div>
         </header>
 
@@ -1052,7 +1169,7 @@ export function AdminDashboard() {
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <p className="font-mono text-[11px] font-semibold tracking-wider text-[#d97706] uppercase">
-                Good afternoon, Timo
+                Good afternoon, {adminName.split(" ")[0] || "Timo"}
               </p>
               <h1 className="mt-0.5 text-2xl font-semibold tracking-tight text-[#111111] md:text-[28px]">
                 {section === "dashboard"
@@ -3851,6 +3968,245 @@ export function AdminDashboard() {
                       ))}
                   </tbody>
                 </table>
+              </div>
+            </div>
+          )}
+
+          {/* ================= 10. ADMIN PROFILE ================= */}
+          {section === "profile" && (
+            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+              {/* Left Column: Photo + Identity + Studio Details */}
+              <form
+                onSubmit={handleSaveAdminProfile}
+                className="space-y-5 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs lg:col-span-7"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#f0f0f0] pb-5">
+                  <div className="flex items-center gap-4">
+                    <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#111111] text-[#fbbf24]">
+                      {adminAvatarUrl ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={adminAvatarUrl}
+                          alt={adminName}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center font-mono text-base font-bold">
+                          {adminInitials}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-[#111111]">
+                        {adminName}
+                      </h2>
+                      <p className="text-xs font-medium text-[#b45309]">
+                        {adminRoleTitle}
+                      </p>
+                      <label className="mt-2 inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 py-1.5 text-[11px] font-medium text-[#111111] hover:bg-[#f2f2f2]">
+                        <CameraIcon className="h-3.5 w-3.5" />
+                        <span>Upload Admin Photo</span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          onChange={handleAdminAvatarUpload}
+                          className="sr-only"
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  <span className="rounded-full bg-[#fffbeb] px-3 py-1 font-mono text-[11px] font-semibold text-[#b45309]">
+                    Full System Access
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="adm-name"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Full Name <span className="text-[#d97706]">*</span>
+                    </label>
+                    <input
+                      id="adm-name"
+                      type="text"
+                      required
+                      value={adminName}
+                      onChange={(e) => setAdminName(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="adm-role"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Title / Position
+                    </label>
+                    <input
+                      id="adm-role"
+                      type="text"
+                      value={adminRoleTitle}
+                      onChange={(e) => setAdminRoleTitle(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="adm-phone"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Admin Phone <span className="text-[#d97706]">*</span>
+                    </label>
+                    <input
+                      id="adm-phone"
+                      type="tel"
+                      required
+                      value={adminPhone}
+                      onChange={(e) => setAdminPhone(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs text-[#111111]"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="adm-email"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Admin Email (Optional)
+                    </label>
+                    <input
+                      id="adm-email"
+                      type="email"
+                      value={adminEmail}
+                      onChange={(e) => setAdminEmail(e.target.value)}
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs text-[#111111]"
+                    />
+                  </div>
+                </div>
+
+                <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 space-y-2 text-xs">
+                  <p className="font-semibold text-[#111111]">
+                    Assigned Shop Location ({SITE_INFO.name})
+                  </p>
+                  <p className="text-[#525252]">
+                    {SITE_INFO.address}, {SITE_INFO.city} · Mon–Sun 7AM–8PM
+                  </p>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="submit"
+                    className="cursor-pointer rounded-xl bg-[#111111] px-5 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
+                  >
+                    Save Admin Profile
+                  </button>
+                </div>
+              </form>
+
+              {/* Right Column: Password Rotation + 2FA + Session Timeout (SEC-02) */}
+              <div className="space-y-5 lg:col-span-5">
+                <form
+                  onSubmit={handleUpdateAdminPassword}
+                  className="space-y-3.5 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs"
+                >
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Admin Security &amp; Password (SEC-02)
+                    </h2>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Passwords are stored hashed and audited upon rotation.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <input
+                      type="password"
+                      value={adminCurrPass}
+                      onChange={(e) => setAdminCurrPass(e.target.value)}
+                      placeholder="Current password"
+                      aria-label="Current admin password"
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    />
+                    <input
+                      type="password"
+                      value={adminNewPass}
+                      onChange={(e) => setAdminNewPass(e.target.value)}
+                      placeholder="New password (min 8 chars)"
+                      aria-label="New admin password"
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    />
+                    <input
+                      type="password"
+                      value={adminConfirmPass}
+                      onChange={(e) => setAdminConfirmPass(e.target.value)}
+                      placeholder="Confirm new password"
+                      aria-label="Confirm admin password"
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
+                  >
+                    Update Admin Password
+                  </button>
+                </form>
+
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-6 shadow-2xs">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-xs font-semibold text-[#111111]">
+                        Two-Factor Authentication (2FA)
+                      </p>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        Require verification code on new browser logins
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={adminTwoFactor}
+                      onClick={() => setAdminTwoFactor((p) => !p)}
+                      className={`h-6 w-11 cursor-pointer rounded-full p-0.5 transition-colors ${
+                        adminTwoFactor ? "bg-[#d97706]" : "bg-[#d4d4d4]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-5 w-5 rounded-full bg-white transition-transform ${
+                          adminTwoFactor ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 border-t border-[#f2f2f2] pt-3.5 text-xs">
+                    <div>
+                      <p className="font-semibold text-[#111111]">
+                        Idle Auto-Signout (SEC-02)
+                      </p>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        Signs out inactive staff sessions automatically
+                      </p>
+                    </div>
+                    <select
+                      aria-label="Idle session timeout"
+                      value={adminIdleTimeout}
+                      onChange={(e) =>
+                        setAdminIdleTimeout(
+                          Number(e.target.value) as 15 | 30 | 60
+                        )
+                      }
+                      className="h-9 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-2.5 font-mono text-xs font-semibold text-[#111111]"
+                    >
+                      <option value={15}>15 min</option>
+                      <option value={30}>30 min</option>
+                      <option value={60}>60 min</option>
+                    </select>
+                  </div>
+                </div>
               </div>
             </div>
           )}
