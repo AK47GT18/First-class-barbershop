@@ -98,9 +98,12 @@ export function LoyaltySection() {
           </button>
         </div>
 
-        <div className="pt-1">
-          <RollButton href="/signup" variant="primary" size="md">
-            Get Your Digital QR Card
+        <div className="flex flex-wrap gap-3 pt-1">
+          <RollButton href="/portal" variant="primary" size="md">
+            Open Customer QR Portal
+          </RollButton>
+          <RollButton href="/signup" variant="outline" size="md">
+            Register Now
           </RollButton>
         </div>
       </div>

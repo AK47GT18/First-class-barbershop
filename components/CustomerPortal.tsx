@@ -1,0 +1,1705 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  MASTER_BARBERS,
+  SERVICE_PACKAGES,
+  SITE_INFO,
+} from "@/lib/barbershop-data";
+import {
+  AwardIcon,
+  BellIcon,
+  CalendarIcon,
+  CameraIcon,
+  CheckCircleIcon,
+  CopyIcon,
+  HomeIcon,
+  MessageSquareIcon,
+  QrCodeIcon,
+  ScissorsIcon,
+  ShareIcon,
+  ShieldLockIcon,
+  UserIcon,
+  UsersIcon,
+} from "./PortalIcons";
+
+type CustomerTab =
+  | "home"
+  | "points"
+  | "book"
+  | "feedback"
+  | "alerts"
+  | "profile";
+
+interface LedgerEntry {
+  id: string;
+  title: string;
+  subtitle: string;
+  delta: number;
+  date: string;
+}
+
+interface CustomerBooking {
+  id: string;
+  service: string;
+  barber: string;
+  slot: string;
+  amountMwk: number;
+  ref: string;
+  status: "Confirmed" | "Completed" | "Cancelled";
+  hoursUntil: number;
+}
+
+const INITIAL_LEDGER: LedgerEntry[] = [
+  {
+    id: "l1",
+    title: "VIP Cut + Styling",
+    subtitle: "Visited · Timo Banda · Paid MWK 5,000",
+    delta: 5,
+    date: "Today, 09:15",
+  },
+  {
+    id: "l2",
+    title: "Visit Feedback Bonus",
+    subtitle: "Private review sent to Admin (FBK-02)",
+    delta: 5,
+    date: "18 Dec 2026",
+  },
+  {
+    id: "l3",
+    title: "Friend Registered",
+    subtitle: "Invited Yamikani C. via personal link (REF-02)",
+    delta: 5,
+    date: "14 Dec 2026",
+  },
+  {
+    id: "l4",
+    title: "Facial Treatment",
+    subtitle: "Visited · Yamikani Chirwa · Paid MWK 10,000",
+    delta: 10,
+    date: "10 Dec 2026",
+  },
+  {
+    id: "l5",
+    title: "50% Reward Redeemed",
+    subtitle: "Applied on VIP Cut (MWK 2,500 saved)",
+    delta: -50,
+    date: "02 Dec 2026",
+  },
+];
+
+const INITIAL_BOOKINGS: CustomerBooking[] = [
+  {
+    id: "b1",
+    service: "VIP Cut",
+    barber: "Timo Banda",
+    slot: "Tomorrow · 11:00",
+    amountMwk: 5000,
+    ref: "PC-904812",
+    status: "Confirmed",
+    hoursUntil: 18,
+  },
+  {
+    id: "b2",
+    service: "Cut and Wash",
+    barber: "Kondwani Phiri",
+    slot: "18 Dec · 14:30",
+    amountMwk: 5000,
+    ref: "PC-904744",
+    status: "Completed",
+    hoursUntil: 0,
+  },
+];
+
+const TIME_SLOTS = ["09:00", "10:30", "12:00", "14:30", "16:00", "18:00"];
+
+interface CustomerAlert {
+  id: string;
+  kind: "Expiry Warning" | "Promotion" | "Booking Reminder";
+  title: string;
+  body: string;
+  channel: string;
+  time: string;
+  unread: boolean;
+}
+
+const INITIAL_ALERTS: CustomerAlert[] = [
+  {
+    id: "al-1",
+    kind: "Expiry Warning",
+    title: "30-Day Points Expiry Reminder (LOY-08)",
+    body: "15 points earned in Dec 2025 stay active when you earn or redeem within 12 months. Book or check in before expiry.",
+    channel: "Portal & Email",
+    time: "2 hrs ago",
+    unread: true,
+  },
+  {
+    id: "al-2",
+    kind: "Promotion",
+    title: "December Executive Combo · Double Stamp Day",
+    body: "Visit any Tuesday with a VIP Cut (MWK 5,000) or Facial Treatment (MWK 10,000) and unlock priority slot confirmation.",
+    channel: "Portal & Email Only (No SMS)",
+    time: "Yesterday",
+    unread: true,
+  },
+  {
+    id: "al-3",
+    kind: "Booking Reminder",
+    title: "Upcoming Chair: Tomorrow at 11:00",
+    body: "Timo Banda · VIP Cut (MWK 5,000 via PayChangu #PC-904812). Free cancel or reschedule up to 3 hrs before slot.",
+    channel: "Service Notice",
+    time: "18 Dec 2026",
+    unread: false,
+  },
+];
+
+const INVITED_USERS = [
+  {
+    id: "inv-1",
+    name: "Yamikani Chirwa",
+    phone: "+265 992 104 331",
+    status: "Registered" as const,
+    points: 5,
+    date: "14 Dec 2026",
+  },
+  {
+    id: "inv-2",
+    name: "Madalitso Phiri",
+    phone: "+265 884 510 209",
+    status: "Registered" as const,
+    points: 5,
+    date: "08 Dec 2026",
+  },
+  {
+    id: "inv-3",
+    name: "Tadala Mwanza",
+    phone: "Link Clicked",
+    status: "Clicked Only" as const,
+    points: 0,
+    date: "Today",
+  },
+];
+
+function parsePriceMwk(priceStr: string): number {
+  return Number(priceStr.replace(/[^\d]/g, "")) || 5000;
+}
+
+export function CustomerPortal() {
+  const [tab, setTab] = useState<CustomerTab>("home");
+  const [qrModalOpen, setQrModalOpen] = useState(false);
+  const [points, setPoints] = useState(65);
+  const [ledger, setLedger] = useState<LedgerEntry[]>(INITIAL_LEDGER);
+  const [bookings, setBookings] = useState<CustomerBooking[]>(INITIAL_BOOKINGS);
+
+  const [bookService, setBookService] = useState(SERVICE_PACKAGES[0].title);
+  const [bookBarber, setBookBarber] = useState(MASTER_BARBERS[0].name);
+  const [bookDate, setBookDate] = useState("2026-12-22");
+  const [bookSlot, setBookSlot] = useState("10:30");
+  const [bookingReceipt, setBookingReceipt] = useState<CustomerBooking | null>(
+    null
+  );
+
+  const [copiedInvite, setCopiedInvite] = useState(false);
+  const [emailPromos, setEmailPromos] = useState(true);
+  const [customerName, setCustomerName] = useState("Chisomo Banda");
+  const [customerEmail, setCustomerEmail] = useState("chisomo@malawi.mw");
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
+  const [twoFactorEnabled, setTwoFactorEnabled] = useState(true);
+  const [profileSavedMsg, setProfileSavedMsg] = useState("");
+  const [currentPin, setCurrentPin] = useState("");
+  const [newPin, setNewPin] = useState("");
+  const [confirmPin, setConfirmPin] = useState("");
+  const [pinMessage, setPinMessage] = useState("");
+
+  const [feedbackBarber, setFeedbackBarber] = useState(MASTER_BARBERS[0].name);
+  const [feedbackRating, setFeedbackRating] = useState(5);
+  const [feedbackNote, setFeedbackNote] = useState("");
+  const [feedbackDone, setFeedbackDone] = useState(false);
+  const [alerts, setAlerts] = useState<CustomerAlert[]>(INITIAL_ALERTS);
+
+  const customerCode = "FCB-8F92A1";
+  const inviteUrl = `https://timofirstclass.com/signup?ref=${customerCode}`;
+  const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(
+    `Get sharp cuts at TIMO FIRST CLASS Barber Shop in Blantyre! Join using my link: ${inviteUrl}`
+  )}`;
+
+  const selectedBookBarberObj =
+    MASTER_BARBERS.find((b) => b.name === bookBarber) ?? null;
+  const selectedFeedbackBarberObj =
+    MASTER_BARBERS.find((b) => b.name === feedbackBarber) ?? MASTER_BARBERS[0];
+  const unreadAlertCount = alerts.filter((a) => a.unread).length;
+
+  const initials = customerName
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? "")
+    .join("") || "CB";
+
+  const handleAvatarUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setAvatarUrl(reader.result);
+        setProfileSavedMsg("Profile photo updated.");
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleProfileSave = (e: FormEvent) => {
+    e.preventDefault();
+    if (!customerName.trim()) return;
+    setProfileSavedMsg("Account details saved.");
+  };
+
+  const handleChangePin = (e: FormEvent) => {
+    e.preventDefault();
+    if (!/^\d{6}$/.test(newPin)) {
+      setPinMessage("New PIN must be exactly 6 digits.");
+      return;
+    }
+    if (newPin !== confirmPin) {
+      setPinMessage("New PIN and confirmation do not match.");
+      return;
+    }
+    setCurrentPin("");
+    setNewPin("");
+    setConfirmPin("");
+    setPinMessage("6-digit PIN updated securely.");
+  };
+
+  const handleMarkAllAlertsRead = () => {
+    setAlerts((prev) => prev.map((a) => ({ ...a, unread: false })));
+  };
+
+  const selectedPkgObj =
+    SERVICE_PACKAGES.find((p) => p.title === bookService) ??
+    SERVICE_PACKAGES[0];
+  const bookPriceMwk = parsePriceMwk(selectedPkgObj.price);
+
+  const handlePayChanguBook = (e: FormEvent) => {
+    e.preventDefault();
+    const ref = `PC-${Math.floor(100000 + Math.random() * 900000)}`;
+    const newBooking: CustomerBooking = {
+      id: `b-${Date.now()}`,
+      service: bookService,
+      barber: bookBarber,
+      slot: `${bookDate} · ${bookSlot}`,
+      amountMwk: bookPriceMwk,
+      ref,
+      status: "Confirmed",
+      hoursUntil: 24,
+    };
+    setBookings((prev) => [newBooking, ...prev]);
+    setBookingReceipt(newBooking);
+  };
+
+  const handleCancelBooking = (id: string) => {
+    setBookings((prev) =>
+      prev.map((b) => (b.id === id ? { ...b, status: "Cancelled" } : b))
+    );
+  };
+
+  const handleSubmitFeedback = (e: FormEvent) => {
+    e.preventDefault();
+    if (feedbackDone) return;
+    setPoints((p) => p + 5);
+    setLedger((prev) => [
+      {
+        id: `l-${Date.now()}`,
+        title: "Visit Feedback Bonus",
+        subtitle: "Private review sent to Admin only (FBK-02)",
+        delta: 5,
+        date: "Just now",
+      },
+      ...prev,
+    ]);
+    setFeedbackDone(true);
+    setFeedbackNote("");
+  };
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteUrl);
+      setCopiedInvite(true);
+      setTimeout(() => setCopiedInvite(false), 2000);
+    } catch {
+      setCopiedInvite(false);
+    }
+  };
+
+  const progressPct = Math.min(100, Math.round((points / 50) * 100));
+  const ringCircumference = 2 * Math.PI * 26;
+  const ringOffset =
+    ringCircumference - (progressPct / 100) * ringCircumference;
+
+  return (
+    <div className="min-h-[100svh] w-full bg-[#f6f6f6] pb-24 text-[#111111] lg:pb-12">
+      {/* Top Sticky Portal Header (Clean Desktop & Mobile) */}
+      <header className="sticky top-0 z-30 border-b border-[#e5e5e5] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+          <div className="flex items-center gap-2.5">
+            <Image
+              src={SITE_INFO.logo}
+              alt="TIMO FIRST CLASS Logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
+            />
+            <div>
+              <p className="text-xs font-semibold tracking-tight text-[#111111] sm:text-sm">
+                TIMO FIRST CLASS
+              </p>
+              <p className="text-[10px] text-[#6e6e6e]">Customer Loyalty Portal</p>
+            </div>
+          </div>
+
+          {/* Desktop Center Tab Switcher */}
+          <nav
+            aria-label="Customer desktop navigation"
+            className="hidden items-center gap-1 rounded-full bg-[#f2f2f2] p-1 lg:flex"
+          >
+            {[
+              { id: "home" as CustomerTab, label: "Overview" },
+              { id: "points" as CustomerTab, label: "Points & Invite" },
+              { id: "book" as CustomerTab, label: "Book & PayChangu" },
+              { id: "feedback" as CustomerTab, label: "Private Review" },
+              { id: "alerts" as CustomerTab, label: "Alerts & Promos" },
+              { id: "profile" as CustomerTab, label: "Profile" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  tab === item.id
+                    ? "bg-[#111111] text-white shadow-2xs"
+                    : "text-[#525252] hover:text-[#111111]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setTab("alerts")}
+              aria-label="Notifications and promotions"
+              className="relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-[#e5e5e5] bg-white text-[#111111] transition-colors hover:border-[#111111]"
+            >
+              <BellIcon className="h-4 w-4" />
+              {unreadAlertCount > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[#e58e1a] px-1 font-mono text-[9px] font-bold text-white">
+                  {unreadAlertCount}
+                </span>
+              )}
+            </button>
+            <Link
+              href="/barber"
+              className="rounded-full border border-[#e5e5e5] bg-white px-3 py-1.5 text-[11px] font-medium text-[#525252] transition-colors hover:border-[#111111] hover:text-[#111111]"
+            >
+              Barber UI
+            </Link>
+            <Link
+              href="/admin"
+              className="hidden rounded-full border border-[#e5e5e5] bg-white px-3 py-1.5 text-[11px] font-medium text-[#525252] transition-colors hover:border-[#111111] hover:text-[#111111] sm:inline-flex"
+            >
+              Admin
+            </Link>
+            <Link
+              href="/"
+              className="rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#262626]"
+            >
+              Website
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Responsive Container: Centered single-column on mobile, 12-col split app on desktop */}
+      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-5 md:px-8 md:pt-8 lg:grid-cols-12">
+        {/* LEFT COLUMN (Persistent Digital QR Wallet Card on Desktop, Top Card on Mobile) */}
+        <aside className="space-y-4 lg:col-span-5 xl:col-span-4">
+          <div className="overflow-hidden rounded-3xl bg-[#111111] p-6 text-white shadow-lg">
+            {/* Greeting + Customer Badge */}
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={avatarUrl}
+                    alt={customerName}
+                    className="h-10 w-10 rounded-full object-cover ring-2 ring-white/30"
+                  />
+                ) : (
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xs font-bold text-[#111111]">
+                    {initials}
+                  </span>
+                )}
+                <div>
+                  <p className="text-[11px] text-white/60">Good afternoon,</p>
+                  <p className="text-sm font-semibold tracking-tight">
+                    {customerName}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[11px] text-white/90">
+                {customerCode}
+              </span>
+            </div>
+
+            {/* Balance + Circular Progress Ring */}
+            <div className="mt-6 flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.06] p-5">
+              <div>
+                <p className="text-xs text-white/65">Loyalty Balance</p>
+                <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-white">
+                  {points}{" "}
+                  <span className="text-sm font-normal text-white/60">pts</span>
+                </p>
+                <p className="mt-1 text-[11px] font-medium text-[#f59e0b]">
+                  {points >= 50
+                    ? "50% Reward Ready to Redeem"
+                    : `${50 - points} pts to 50% off`}
+                </p>
+              </div>
+
+              {/* SVG Progress Ring */}
+              <div className="relative flex h-16 w-16 shrink-0 items-center justify-center">
+                <svg viewBox="0 0 64 64" className="h-full w-full -rotate-90">
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="26"
+                    fill="none"
+                    stroke="rgba(255,255,255,0.12)"
+                    strokeWidth="5"
+                  />
+                  <circle
+                    cx="32"
+                    cy="32"
+                    r="26"
+                    fill="none"
+                    stroke="#e58e1a"
+                    strokeWidth="5"
+                    strokeLinecap="round"
+                    strokeDasharray={ringCircumference}
+                    strokeDashoffset={ringOffset}
+                    className="transition-all duration-700"
+                  />
+                </svg>
+                <span className="absolute font-mono text-xs font-semibold text-white">
+                  {progressPct}%
+                </span>
+              </div>
+            </div>
+
+            {/* 4 Quick Action Buttons (Crisp SVG Icons) */}
+            <div className="mt-5 grid grid-cols-4 gap-2 text-center">
+              {[
+                {
+                  label: "QR Card",
+                  icon: <QrCodeIcon className="h-4 w-4" />,
+                  onClick: () => setQrModalOpen((p) => !p),
+                },
+                {
+                  label: "Book",
+                  icon: <CalendarIcon className="h-4 w-4" />,
+                  onClick: () => setTab("book"),
+                },
+                {
+                  label: "Rewards",
+                  icon: <AwardIcon className="h-4 w-4" />,
+                  onClick: () => setTab("points"),
+                },
+                {
+                  label: "Review",
+                  icon: <MessageSquareIcon className="h-4 w-4" />,
+                  onClick: () => setTab("feedback"),
+                },
+              ].map((btn) => (
+                <button
+                  key={btn.label}
+                  type="button"
+                  onClick={btn.onClick}
+                  className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl py-2 text-white/90 transition-colors hover:bg-white/10 active:scale-95"
+                >
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10">
+                    {btn.icon}
+                  </span>
+                  <span className="text-[11px] font-medium">{btn.label}</span>
+                </button>
+              ))}
+            </div>
+
+            {/* Scannable QR Card (Always visible on desktop, toggleable on mobile) */}
+            <div
+              className={`mt-5 rounded-2xl bg-white p-4 text-center text-[#111111] ${
+                qrModalOpen ? "block" : "hidden lg:block"
+              }`}
+            >
+              <p className="font-mono text-[10px] font-medium tracking-wider text-[#6e6e6e] uppercase">
+                Scan at Check-In · Digital &amp; Physical Card
+              </p>
+              <div className="mx-auto my-3 grid h-36 w-36 grid-cols-7 gap-1 rounded-xl border border-[#e5e5e5] bg-white p-3">
+                {[
+                  1, 1, 1, 0, 1, 1, 1,
+                  1, 0, 1, 1, 1, 0, 1,
+                  1, 1, 1, 0, 1, 1, 1,
+                  0, 1, 0, 1, 0, 1, 0,
+                  1, 1, 1, 1, 0, 1, 1,
+                  1, 0, 1, 0, 1, 0, 1,
+                  1, 1, 1, 0, 1, 1, 1,
+                ].map((on, i) => (
+                  <span
+                    key={i}
+                    className={`rounded-[2px] ${
+                      on ? "bg-[#111111]" : "bg-[#efefef]"
+                    }`}
+                  />
+                ))}
+              </div>
+              <p className="font-mono text-sm font-semibold text-[#111111]">
+                {customerCode}
+              </p>
+              <p className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                Expires Dec 2027 (12-mo inactivity rule)
+              </p>
+            </div>
+          </div>
+
+          {/* Sticky Desktop Rule Quick Reference */}
+          <div className="hidden rounded-3xl border border-[#e5e5e5] bg-white p-5 lg:block">
+            <h2 className="text-xs font-semibold tracking-wider text-[#6e6e6e] uppercase">
+              Points Quick Summary
+            </h2>
+            <ul className="mt-3 space-y-2.5 text-xs text-[#525252]">
+              <li className="flex justify-between">
+                <span>Spend Rate</span>
+                <strong className="font-mono text-[#111111]">
+                  1,000 MWK = 1 pt
+                </strong>
+              </li>
+              <li className="flex justify-between">
+                <span>50% Off Reward</span>
+                <strong className="font-mono text-[#111111]">50 pts</strong>
+              </li>
+              <li className="flex justify-between">
+                <span>Friend Registration</span>
+                <strong className="font-mono text-[#111111]">+5 pts</strong>
+              </li>
+              <li className="flex justify-between">
+                <span>Visit Feedback</span>
+                <strong className="font-mono text-[#111111]">+5 pts</strong>
+              </li>
+            </ul>
+          </div>
+        </aside>
+
+        {/* RIGHT COLUMN (Main Interactive Content) */}
+        <main className="space-y-5 lg:col-span-7 xl:col-span-8">
+          {/* ================= TAB 1: HOME OVERVIEW ================= */}
+          {tab === "home" && (
+            <>
+              {/* 2-Column Promos & Rules Cards */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="flex items-center justify-between rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <div>
+                    <p className="text-xs font-medium text-[#6e6e6e]">
+                      50-Point Reward (BR-02)
+                    </p>
+                    <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                      50% OFF
+                    </p>
+                    <p className="mt-1 text-xs text-[#6e6e6e]">
+                      Redeemable immediately with zero wait
+                    </p>
+                  </div>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f5f5f5] text-[#111111]">
+                    <AwardIcon className="h-5 w-5" />
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-between rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <div>
+                    <p className="text-xs font-medium text-[#6e6e6e]">
+                      Earn Bonus Points
+                    </p>
+                    <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                      +5 pts
+                    </p>
+                    <p className="mt-1 text-xs text-[#6e6e6e]">
+                      Per friend signup or private review
+                    </p>
+                  </div>
+                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#fff7ed] text-[#e58e1a]">
+                    <ShareIcon className="h-5 w-5" />
+                  </span>
+                </div>
+              </div>
+
+              {/* Upcoming Bookings Card */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Upcoming Bookings
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("book")}
+                    className="cursor-pointer text-xs font-medium text-[#111111] underline"
+                  >
+                    + Book Chair
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-[#111111] ring-1 ring-[#e5e5e5]">
+                          <ScissorsIcon className="h-4 w-4" />
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#111111]">
+                            {b.service}
+                          </p>
+                          <p className="truncate text-[11px] text-[#6e6e6e]">
+                            {b.barber} · {b.slot}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-[#111111] px-2.5 py-1 font-mono text-[10px] font-medium text-white">
+                        {b.status}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              {/* Points History Ledger */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Recent Points Activity
+                  </h2>
+                  <button
+                    type="button"
+                    onClick={() => setTab("points")}
+                    className="cursor-pointer text-xs font-medium text-[#6e6e6e] hover:text-[#111111]"
+                  >
+                    View full ledger →
+                  </button>
+                </div>
+
+                <div className="divide-y divide-[#f2f2f2]">
+                  {ledger.slice(0, 4).map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-3.5"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${
+                            item.delta > 0
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#fff7ed] text-[#e58e1a]"
+                          }`}
+                        >
+                          {item.delta > 0 ? (
+                            <CheckCircleIcon className="h-4 w-4" />
+                          ) : (
+                            <AwardIcon className="h-4 w-4" />
+                          )}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-semibold text-[#111111]">
+                            {item.title}
+                          </p>
+                          <p className="truncate text-[11px] text-[#6e6e6e]">
+                            {item.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={`font-mono text-xs font-semibold ${
+                            item.delta > 0
+                              ? "text-[#111111]"
+                              : "text-[#e58e1a]"
+                          }`}
+                        >
+                          {item.delta > 0 ? `+${item.delta}` : item.delta} pts
+                        </p>
+                        <p className="text-[10px] text-[#8c8c8c]">
+                          {item.date}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ================= TAB 2: POINTS, REWARDS & INVITE ================= */}
+          {tab === "points" && (
+            <div className="space-y-5">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {/* Complete Points Rules Card */}
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    How First Class Points Work
+                  </h2>
+                  <ul className="space-y-2.5 text-xs text-[#525252]">
+                    <li className="flex justify-between gap-2 border-b border-[#f2f2f2] pb-2">
+                      <span>Service Spend (BR-01)</span>
+                      <strong className="font-mono text-[#111111]">
+                        1,000 MWK = 1 pt
+                      </strong>
+                    </li>
+                    <li className="flex justify-between gap-2 border-b border-[#f2f2f2] pb-2">
+                      <span>50% Reward Cost (BR-02)</span>
+                      <strong className="font-mono text-[#111111]">
+                        50 pts (1 service)
+                      </strong>
+                    </li>
+                    <li className="flex justify-between gap-2 border-b border-[#f2f2f2] pb-2">
+                      <span>Friend Registration (BR-03)</span>
+                      <strong className="font-mono text-[#111111]">
+                        +5 pts
+                      </strong>
+                    </li>
+                    <li className="flex justify-between gap-2 border-b border-[#f2f2f2] pb-2">
+                      <span>Visit Feedback (BR-04)</span>
+                      <strong className="font-mono text-[#111111]">
+                        +5 pts
+                      </strong>
+                    </li>
+                    <li className="flex justify-between gap-2">
+                      <span>Expiry &amp; Wait (BR-05/11)</span>
+                      <strong className="text-[#111111]">
+                        12 mo · No wait
+                      </strong>
+                    </li>
+                  </ul>
+                </div>
+
+                {/* Invite a Friend Card */}
+                <div className="flex flex-col justify-between rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-4">
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <h2 className="text-sm font-semibold text-[#111111]">
+                        Invite a Friend (+5 pts)
+                      </h2>
+                      <span className="rounded-full bg-[#fff7ed] px-2.5 py-0.5 font-mono text-[11px] font-medium text-[#c7740a]">
+                        2 Registered
+                      </span>
+                    </div>
+                    <p className="text-xs leading-relaxed text-[#6e6e6e]">
+                      You earn <strong>5 points</strong> only once your friend
+                      completes registration with a new phone number. Clicking
+                      or sharing alone earns 0 points.
+                    </p>
+                  </div>
+
+                  <div className="space-y-2.5">
+                    <div className="rounded-xl bg-[#fafafa] px-3 py-2 font-mono text-[11px] text-[#525252] ring-1 ring-[#ececec] truncate">
+                      {inviteUrl}
+                    </div>
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <button
+                        type="button"
+                        onClick={handleCopyInvite}
+                        className="flex cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white py-2.5 text-xs font-medium text-[#111111] hover:bg-[#fafafa]"
+                      >
+                        <CopyIcon className="h-3.5 w-3.5" />
+                        <span>{copiedInvite ? "Copied!" : "Copy Link"}</span>
+                      </button>
+                      <a
+                        href={whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex items-center justify-center gap-1.5 rounded-xl bg-[#111111] py-2.5 text-xs font-medium text-white hover:bg-[#262626]"
+                      >
+                        <ShareIcon className="h-3.5 w-3.5" />
+                        <span>WhatsApp</span>
+                      </a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Full Ledger */}
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
+                <h2 className="mb-3 text-sm font-semibold text-[#111111]">
+                  Complete Points Ledger (LOY-02)
+                </h2>
+                <div className="divide-y divide-[#f2f2f2]">
+                  {ledger.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 py-3.5"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold text-[#111111]">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-[11px] text-[#6e6e6e]">
+                          {item.subtitle}
+                        </p>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <p
+                          className={`font-mono text-xs font-semibold ${
+                            item.delta > 0
+                              ? "text-[#111111]"
+                              : "text-[#e58e1a]"
+                          }`}
+                        >
+                          {item.delta > 0 ? `+${item.delta}` : item.delta} pts
+                        </p>
+                        <p className="text-[10px] text-[#8c8c8c]">
+                          {item.date}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 3: PAYCHANGU BOOKING & RECEIPT ================= */}
+          {tab === "book" && (
+            <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+              <div className="xl:col-span-7">
+                {bookingReceipt ? (
+                  <div className="form-switch-anim rounded-3xl bg-[#111111] p-5 text-white">
+                    <div className="rounded-2xl bg-white p-6 text-[#111111]">
+                      <div className="flex flex-col items-center border-b border-dashed border-[#d4d4d4] pb-4 text-center">
+                        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-white">
+                          <CheckCircleIcon className="h-5 w-5" />
+                        </span>
+                        <p className="mt-2.5 text-xs font-medium text-[#6e6e6e]">
+                          PayChangu Verified · Slot Confirmed
+                        </p>
+                        <p className="mt-1 text-lg font-semibold tracking-tight">
+                          TIMO FIRST CLASS
+                        </p>
+                        <p className="font-mono text-xs text-[#8c8c8c]">
+                          Ref #{bookingReceipt.ref}
+                        </p>
+                      </div>
+
+                      <div className="my-4 space-y-2.5 text-xs">
+                        <div className="flex justify-between">
+                          <span className="text-[#6e6e6e]">Service</span>
+                          <span className="font-medium text-[#111111]">
+                            {bookingReceipt.service}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#6e6e6e]">Barber</span>
+                          <span className="font-medium text-[#111111]">
+                            {bookingReceipt.barber}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#6e6e6e]">Date &amp; Slot</span>
+                          <span className="font-mono text-[#111111]">
+                            {bookingReceipt.slot}
+                          </span>
+                        </div>
+                        <div className="flex justify-between">
+                          <span className="text-[#6e6e6e]">
+                            Points Earned on Visit
+                          </span>
+                          <span className="font-mono font-semibold text-[#e58e1a]">
+                            +{Math.floor(bookingReceipt.amountMwk / 1000)} pts
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between border-t border-dashed border-[#d4d4d4] pt-4">
+                        <span className="text-xs font-medium text-[#6e6e6e]">
+                          Total Paid (MWK)
+                        </span>
+                        <span className="font-mono text-lg font-semibold text-[#111111]">
+                          MWK {bookingReceipt.amountMwk.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 flex gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setBookingReceipt(null)}
+                        className="flex-1 cursor-pointer rounded-xl bg-white/15 py-2.5 text-xs font-medium text-white hover:bg-white/25"
+                      >
+                        Book Another
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setBookingReceipt(null);
+                          setTab("home");
+                        }}
+                        className="flex-1 cursor-pointer rounded-xl bg-white py-2.5 text-xs font-semibold text-[#111111]"
+                      >
+                        Done
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <form
+                    onSubmit={handlePayChanguBook}
+                    className="space-y-4 rounded-3xl border border-[#e5e5e5] bg-white p-6"
+                  >
+                    <div>
+                      <h2 className="text-base font-semibold text-[#111111]">
+                        Book &amp; Pay via PayChangu
+                      </h2>
+                      <p className="text-xs text-[#6e6e6e]">
+                        15-min slot hold · Free cancel up to 3 hrs before slot.
+                      </p>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="cust-svc"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Service
+                      </label>
+                      <select
+                        id="cust-svc"
+                        value={bookService}
+                        onChange={(e) => setBookService(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-sm"
+                      >
+                        {SERVICE_PACKAGES.map((pkg) => (
+                          <option key={pkg.id} value={pkg.title}>
+                            {pkg.title} — {pkg.price}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-medium text-[#111111]">
+                        Choose Barber &amp; Inspect Cuts Provided (optional)
+                      </p>
+                      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {[
+                          ...MASTER_BARBERS.map((b) => ({
+                            id: b.id,
+                            name: b.name,
+                            sub: `${b.cuts.length} cuts`,
+                          })),
+                          {
+                            id: "any",
+                            name: "Any Available",
+                            sub: "First free",
+                          },
+                        ].map((option) => {
+                          const selected = bookBarber === option.name;
+                          return (
+                            <button
+                              key={option.id}
+                              type="button"
+                              onClick={() => setBookBarber(option.name)}
+                              className={`cursor-pointer rounded-xl border px-3 py-2.5 text-left transition-all ${
+                                selected
+                                  ? "border-[#111111] bg-[#111111] text-white"
+                                  : "border-[#e5e5e5] bg-[#fafafa] text-[#111111] hover:border-[#111111]"
+                              }`}
+                            >
+                              <p className="truncate text-xs font-semibold">
+                                {option.name}
+                              </p>
+                              <p
+                                className={`mt-0.5 font-mono text-[10px] ${
+                                  selected
+                                    ? "text-[#f59e0b]"
+                                    : "text-[#6e6e6e]"
+                                }`}
+                              >
+                                {option.sub}
+                              </p>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {selectedBookBarberObj && (
+                        <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-3">
+                          <div className="mb-2 flex items-center justify-between">
+                            <p className="text-[11px] font-semibold text-[#111111]">
+                              Recent Cuts by {selectedBookBarberObj.name}
+                            </p>
+                            <span className="font-mono text-[10px] text-[#6e6e6e]">
+                              {selectedBookBarberObj.specialty}
+                            </span>
+                          </div>
+                          <div className="grid grid-cols-3 gap-2">
+                            {selectedBookBarberObj.cuts.map((cut) => (
+                              <div
+                                key={cut.title}
+                                className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
+                              >
+                                <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                                  <Image
+                                    src={cut.image}
+                                    alt={`${cut.title} by ${selectedBookBarberObj.name}`}
+                                    fill
+                                    sizes="140px"
+                                    className="object-cover object-[50%_28%]"
+                                  />
+                                </div>
+                                <div className="p-2">
+                                  <p className="truncate text-[11px] font-semibold text-[#111111]">
+                                    {cut.title}
+                                  </p>
+                                  <p className="font-mono text-[10px] text-[#6e6e6e]">
+                                    {cut.price}
+                                  </p>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <label
+                        htmlFor="cust-date"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Preferred Date
+                      </label>
+                      <input
+                        id="cust-date"
+                        type="date"
+                        value={bookDate}
+                        onChange={(e) => setBookDate(e.target.value)}
+                        className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-medium text-[#111111]">
+                        Free Time Slots (7AM – 8PM)
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {TIME_SLOTS.map((slot) => (
+                          <button
+                            key={slot}
+                            type="button"
+                            onClick={() => setBookSlot(slot)}
+                            className={`cursor-pointer rounded-xl py-2.5 font-mono text-xs font-medium transition-colors ${
+                              bookSlot === slot
+                                ? "bg-[#111111] text-white"
+                                : "border border-[#e5e5e5] bg-[#fafafa] text-[#525252] hover:border-[#111111]"
+                            }`}
+                          >
+                            {slot}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full cursor-pointer rounded-xl bg-[#111111] py-3.5 text-xs font-semibold text-white transition-colors hover:bg-[#262626]"
+                    >
+                      Pay MWK {bookPriceMwk.toLocaleString()} with PayChangu
+                    </button>
+                  </form>
+                )}
+              </div>
+
+              <div className="space-y-3 xl:col-span-5">
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  My Bookings
+                </h3>
+                {bookings.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#e5e5e5] bg-white p-4"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[#111111]">
+                        {b.service} · {b.barber}
+                      </p>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        {b.slot} · MWK {b.amountMwk.toLocaleString()}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      {b.status === "Confirmed" && b.hoursUntil >= 3 && (
+                        <button
+                          type="button"
+                          onClick={() => handleCancelBooking(b.id)}
+                          className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[10px] font-medium text-[#525252] hover:border-[#111111] hover:text-[#111111]"
+                        >
+                          Cancel
+                        </button>
+                      )}
+                      <span className="rounded-full bg-[#f2f2f2] px-2.5 py-1 font-mono text-[10px] font-medium text-[#111111]">
+                        {b.status}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 4: PRIVATE ADMIN-ONLY FEEDBACK ================= */}
+          {tab === "feedback" && (
+            <div className="space-y-4">
+              <div className="flex items-start gap-3.5 rounded-3xl bg-[#111111] p-5 text-white">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/10 text-[#f59e0b]">
+                  <ShieldLockIcon className="h-5 w-5" />
+                </span>
+                <div>
+                  <p className="font-mono text-[11px] font-semibold tracking-wider text-[#f59e0b] uppercase">
+                    Private Admin-Only Review (FBK-04 / SEC-01)
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-white/85">
+                    Reviews for barbers are <strong>strictly private</strong>{" "}
+                    and viewable only by the Shop Administrator—never public and
+                    never visible to barbers. Submitting once per recorded visit
+                    credits <strong>+5 points</strong> immediately.
+                  </p>
+                </div>
+              </div>
+
+              {feedbackDone ? (
+                <div className="form-switch-anim rounded-3xl border border-[#e5e5e5] bg-white p-8 text-center space-y-3">
+                  <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-white">
+                    <CheckCircleIcon className="h-6 w-6" />
+                  </span>
+                  <h2 className="text-lg font-semibold text-[#111111]">
+                    +5 Points Credited!
+                  </h2>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Your private feedback for today’s visit is now visible only
+                    in the Admin Dashboard.
+                  </p>
+                </div>
+              ) : (
+                <form
+                  onSubmit={handleSubmitFeedback}
+                  className="space-y-5 rounded-3xl border border-[#e5e5e5] bg-white p-6"
+                >
+                  <div className="space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <h2 className="text-sm font-semibold text-[#111111]">
+                          Select Barber Reviewed &amp; Inspect Cuts (FBK-05)
+                        </h2>
+                        <p className="text-xs text-[#6e6e6e]">
+                          Tap a barber to verify their cuts portfolio and submit
+                          your +5 pt private rating.
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                      {MASTER_BARBERS.map((barber) => {
+                        const active = feedbackBarber === barber.name;
+                        return (
+                          <button
+                            key={barber.id}
+                            type="button"
+                            onClick={() => setFeedbackBarber(barber.name)}
+                            className={`cursor-pointer rounded-xl border p-3 text-left transition-all ${
+                              active
+                                ? "border-[#111111] bg-[#111111] text-white"
+                                : "border-[#e5e5e5] bg-[#fafafa] text-[#111111] hover:border-[#111111]"
+                            }`}
+                          >
+                            <p className="text-xs font-semibold">
+                              {barber.name}
+                            </p>
+                            <p
+                              className={`mt-0.5 text-[10px] ${
+                                active ? "text-white/75" : "text-[#6e6e6e]"
+                              }`}
+                            >
+                              {barber.role}
+                            </p>
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-3">
+                      <p className="mb-2 text-[11px] font-semibold text-[#111111]">
+                        Cuts Provided by {selectedFeedbackBarberObj.name}
+                      </p>
+                      <div className="grid grid-cols-3 gap-2">
+                        {selectedFeedbackBarberObj.cuts.map((cut) => (
+                          <div
+                            key={cut.title}
+                            className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
+                          >
+                            <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                              <Image
+                                src={cut.image}
+                                alt={`${cut.title} by ${selectedFeedbackBarberObj.name}`}
+                                fill
+                                sizes="140px"
+                                className="object-cover object-[50%_28%]"
+                              />
+                            </div>
+                            <div className="p-2">
+                              <p className="truncate text-[11px] font-semibold text-[#111111]">
+                                {cut.title}
+                              </p>
+                              <p className="truncate font-mono text-[10px] text-[#6e6e6e]">
+                                {cut.service}
+                              </p>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-5 gap-2">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <button
+                        key={star}
+                        type="button"
+                        onClick={() => setFeedbackRating(star)}
+                        aria-label={`Rate ${star} stars`}
+                        className={`flex h-12 cursor-pointer items-center justify-center rounded-xl border text-lg transition-colors ${
+                          star <= feedbackRating
+                            ? "border-[#111111] bg-[#111111] text-[#f59e0b]"
+                            : "border-[#e5e5e5] bg-[#fafafa] text-[#a3a3a3]"
+                        }`}
+                      >
+                        ★
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label
+                      htmlFor="fb-note"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Optional Comment (Admin-only)
+                    </label>
+                    <textarea
+                      id="fb-note"
+                      rows={3}
+                      value={feedbackNote}
+                      onChange={(e) => setFeedbackNote(e.target.value)}
+                      placeholder="How was the cut, hygiene, and service?"
+                      className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full cursor-pointer rounded-xl bg-[#111111] py-3.5 text-xs font-semibold text-white hover:bg-[#262626]"
+                  >
+                    Submit Private Review &amp; Claim +5 Points
+                  </button>
+                </form>
+              )}
+            </div>
+          )}
+
+          {/* ================= TAB 5: ALERTS, PROMOS & EXPIRY REMINDERS ================= */}
+          {tab === "alerts" && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-[#e5e5e5] bg-white p-6">
+                <div>
+                  <h1 className="text-base font-semibold text-[#111111]">
+                    Notifications, Promotions &amp; Expiry Reminders
+                  </h1>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Delivered in-portal and by optional email only (PRM-03 ·
+                    never SMS).
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleMarkAllAlertsRead}
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3.5 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                >
+                  Mark All Read
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {alerts.map((alert) => (
+                  <div
+                    key={alert.id}
+                    className={`rounded-3xl border p-5 transition-colors ${
+                      alert.unread
+                        ? "border-[#111111] bg-white shadow-2xs"
+                        : "border-[#e5e5e5] bg-white"
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span
+                        className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                          alert.kind === "Expiry Warning"
+                            ? "bg-[#fff7ed] text-[#c7740a]"
+                            : alert.kind === "Promotion"
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#f2f2f2] text-[#111111]"
+                        }`}
+                      >
+                        {alert.kind}
+                      </span>
+                      <span className="font-mono text-[10px] text-[#8c8c8c]">
+                        {alert.time} · {alert.channel}
+                      </span>
+                    </div>
+                    <h2 className="mt-2.5 text-sm font-semibold text-[#111111]">
+                      {alert.title}
+                    </h2>
+                    <p className="mt-1 text-xs leading-relaxed text-[#525252]">
+                      {alert.body}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 6: PROFILE, PHOTO UPLOAD, 2FA & INVITED USERS ================= */}
+          {tab === "profile" && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {/* Photo Upload + Name + Email */}
+              <form
+                onSubmit={handleProfileSave}
+                className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-4"
+              >
+                <h2 className="text-sm font-semibold text-[#111111]">
+                  Profile Photo &amp; Identity (REG-09)
+                </h2>
+
+                <div className="flex items-center gap-4">
+                  <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-full bg-[#111111] text-white ring-2 ring-[#e5e5e5]">
+                    {avatarUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={avatarUrl}
+                        alt={customerName}
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <span className="flex h-full w-full items-center justify-center text-sm font-bold">
+                        {initials}
+                      </span>
+                    )}
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3.5 py-2 text-xs font-medium text-[#111111] hover:border-[#111111]">
+                      <CameraIcon className="h-3.5 w-3.5" />
+                      <span>Upload Photo</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleAvatarUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                    <p className="text-[11px] text-[#6e6e6e]">
+                      JPG or PNG · Syncs with QR Wallet
+                    </p>
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="prof-name"
+                    className="text-xs font-medium text-[#525252]"
+                  >
+                    Full Name
+                  </label>
+                  <input
+                    id="prof-name"
+                    type="text"
+                    value={customerName}
+                    onChange={(e) => setCustomerName(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="prof-email"
+                    className="text-xs font-medium text-[#525252]"
+                  >
+                    Optional Email (notices &amp; expiry warnings)
+                  </label>
+                  <input
+                    id="prof-email"
+                    type="email"
+                    value={customerEmail}
+                    onChange={(e) => setCustomerEmail(e.target.value)}
+                    className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-xs border-t border-[#f2f2f2] pt-3">
+                  <span className="text-[#6e6e6e]">Phone · Code</span>
+                  <span className="font-mono font-medium text-[#111111]">
+                    +265 999 412 801 · {customerCode}
+                  </span>
+                </div>
+
+                {profileSavedMsg && (
+                  <p className="text-xs font-medium text-[#15803d]">
+                    {profileSavedMsg}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white hover:bg-[#262626]"
+                >
+                  Save Profile Changes
+                </button>
+              </form>
+
+              {/* Change PIN / Password + 2FA + Email Marketing Prefs */}
+              <div className="space-y-4">
+                <form
+                  onSubmit={handleChangePin}
+                  className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3"
+                >
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Change 6-Digit PIN &amp; 2FA (REG-09 / SEC)
+                  </h2>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                    <input
+                      type="password"
+                      maxLength={6}
+                      value={currentPin}
+                      onChange={(e) => setCurrentPin(e.target.value)}
+                      placeholder="Current PIN"
+                      aria-label="Current PIN"
+                      className="h-10 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                    />
+                    <input
+                      type="password"
+                      maxLength={6}
+                      value={newPin}
+                      onChange={(e) => setNewPin(e.target.value)}
+                      placeholder="New 6-digit PIN"
+                      aria-label="New 6-digit PIN"
+                      className="h-10 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                    />
+                    <input
+                      type="password"
+                      maxLength={6}
+                      value={confirmPin}
+                      onChange={(e) => setConfirmPin(e.target.value)}
+                      placeholder="Confirm PIN"
+                      aria-label="Confirm PIN"
+                      className="h-10 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                    />
+                  </div>
+                  {pinMessage && (
+                    <p className="text-xs font-medium text-[#111111]">
+                      {pinMessage}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="w-full cursor-pointer rounded-xl border border-[#111111] bg-white py-2.5 text-xs font-semibold text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                  >
+                    Update PIN
+                  </button>
+
+                  <div className="mt-2 flex items-center justify-between border-t border-[#f2f2f2] pt-3">
+                    <div>
+                      <p className="text-xs font-medium text-[#111111]">
+                        Two-Factor Authentication (2FA)
+                      </p>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        Require Email OTP on unfamiliar devices
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={twoFactorEnabled}
+                      onClick={() => setTwoFactorEnabled((p) => !p)}
+                      className={`h-6 w-11 cursor-pointer rounded-full p-0.5 transition-colors ${
+                        twoFactorEnabled ? "bg-[#111111]" : "bg-[#d4d4d4]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-5 w-5 rounded-full bg-white transition-transform ${
+                          twoFactorEnabled ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  <div className="flex items-center justify-between border-t border-[#f2f2f2] pt-3">
+                    <div>
+                      <p className="text-xs font-medium text-[#111111]">
+                        Email Promotions (BR-08 / PRM-05)
+                      </p>
+                      <p className="text-[11px] text-[#6e6e6e]">
+                        Phone numbers are never used for SMS marketing.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={emailPromos}
+                      onClick={() => setEmailPromos((p) => !p)}
+                      className={`h-6 w-11 cursor-pointer rounded-full p-0.5 transition-colors ${
+                        emailPromos ? "bg-[#111111]" : "bg-[#d4d4d4]"
+                      }`}
+                    >
+                      <span
+                        className={`block h-5 w-5 rounded-full bg-white transition-transform ${
+                          emailPromos ? "translate-x-5" : "translate-x-0"
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </form>
+
+                {/* Invited Users Tracker (REF-08) */}
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <UsersIcon className="h-4 w-4 text-[#111111]" />
+                      <h2 className="text-sm font-semibold text-[#111111]">
+                        Invited Users (REF-08)
+                      </h2>
+                    </div>
+                    <span className="font-mono text-[11px] font-semibold text-[#e58e1a]">
+                      2 / 3 Joined (+10 pts)
+                    </span>
+                  </div>
+                  <div className="divide-y divide-[#f2f2f2]">
+                    {INVITED_USERS.map((inv) => (
+                      <div
+                        key={inv.id}
+                        className="flex items-center justify-between py-2.5 text-xs"
+                      >
+                        <div>
+                          <p className="font-semibold text-[#111111]">
+                            {inv.name}
+                          </p>
+                          <p className="font-mono text-[10px] text-[#6e6e6e]">
+                            {inv.phone} · {inv.date}
+                          </p>
+                        </div>
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                            inv.status === "Registered"
+                              ? "bg-[#111111] text-white"
+                              : "bg-[#f2f2f2] text-[#6e6e6e]"
+                          }`}
+                        >
+                          {inv.status === "Registered"
+                            ? `+${inv.points} pts`
+                            : "0 pts (Clicked)"}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Centered Full-Width Mobile Bottom Navigation Dock (Hidden on lg+ desktop) */}
+      <nav
+        aria-label="Customer mobile navigation"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#e5e5e5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center py-2 text-center">
+          <button
+            type="button"
+            onClick={() => setTab("home")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "home" ? "text-[#111111]" : "text-[#8c8c8c]"
+            }`}
+          >
+            <HomeIcon className="h-5 w-5" />
+            <span>Home</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("points")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "points" ? "text-[#111111]" : "text-[#8c8c8c]"
+            }`}
+          >
+            <AwardIcon className="h-5 w-5" />
+            <span>Points</span>
+          </button>
+
+          <div className="flex justify-center">
+            <button
+              type="button"
+              onClick={() => setQrModalOpen((p) => !p)}
+              aria-label="Toggle QR Card"
+              className="-mt-6 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full bg-[#111111] text-white shadow-lg ring-4 ring-white transition-transform active:scale-95"
+            >
+              <QrCodeIcon className="h-5 w-5" />
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTab("alerts")}
+            className={`relative flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "alerts" ? "text-[#111111]" : "text-[#8c8c8c]"
+            }`}
+          >
+            <BellIcon className="h-5 w-5" />
+            <span>Alerts</span>
+            {unreadAlertCount > 0 && (
+              <span className="absolute top-0.5 right-3 h-2 w-2 rounded-full bg-[#e58e1a]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("profile")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "profile" || tab === "feedback" || tab === "book"
+                ? "text-[#111111]"
+                : "text-[#8c8c8c]"
+            }`}
+          >
+            <UserIcon className="h-5 w-5" />
+            <span>Profile</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  );
+}

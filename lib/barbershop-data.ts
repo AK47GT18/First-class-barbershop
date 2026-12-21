@@ -11,6 +11,13 @@ export interface ServicePackage {
   includes: string[];
 }
 
+export interface BarberCut {
+  title: string;
+  service: string;
+  price: string;
+  image: string;
+}
+
 export interface Barber {
   id: string;
   name: string;
@@ -20,6 +27,7 @@ export interface Barber {
   bio: string;
   image: string;
   instagram: string;
+  cuts: BarberCut[];
 }
 
 export interface Testimonial {
@@ -206,8 +214,28 @@ export const MASTER_BARBERS: Barber[] = [
     experience: "10+ Years",
     specialty: "VIP Cuts & Precision Fades",
     bio: "Founder of TIMO FIRST CLASS Barber Shop in Chirimba, Blantyre. Timo built the shop around hygiene, precision, and a welcoming atmosphere just 100m from the M1 road.",
-    image: "/images/timo/vip-cut-1.jpg",
+    image: "/images/timo/vip-twist.jpg",
     instagram: "@TIMOFirstclassbarbershop",
+    cuts: [
+      {
+        title: "Twist Top & Skin Fade",
+        service: "VIP Cut",
+        price: "MWK 5,000",
+        image: "/images/timo/vip-twist.jpg",
+      },
+      {
+        title: "Afro Taper Fade",
+        service: "Basic Cut",
+        price: "MWK 3,000",
+        image: "/images/timo/afro-taper.jpg",
+      },
+      {
+        title: "Kids Fade & Part Line",
+        service: "Kids Cut",
+        price: "MWK 2,000",
+        image: "/images/timo/kids-fade.jpg",
+      },
+    ],
   },
   {
     id: "kondwani-phiri",
@@ -216,8 +244,28 @@ export const MASTER_BARBERS: Barber[] = [
     experience: "7 Years",
     specialty: "Skin Fades & Sharp Lineups",
     bio: "Known across Blantyre for surgical clipper transitions and crisp linework, Kondwani ensures every client leaves looking sharp and confident.",
-    image: "/images/timo/vip-cut-2.jpg",
+    image: "/images/timo/striped-high-fade.jpg",
     instagram: "@TIMOFirstclassbarbershop",
+    cuts: [
+      {
+        title: "High Skin Fade",
+        service: "VIP Cut",
+        price: "MWK 5,000",
+        image: "/images/timo/striped-high-fade.jpg",
+      },
+      {
+        title: "Sharp Beard & Fade",
+        service: "Cut and Wash",
+        price: "MWK 5,000",
+        image: "/images/timo/clean-beard-lineup.jpg",
+      },
+      {
+        title: "Wave Fade Sculpt",
+        service: "VIP Cut",
+        price: "MWK 5,000",
+        image: "/images/timo/wave-transform.jpg",
+      },
+    ],
   },
   {
     id: "yamikani-chirwa",
@@ -226,8 +274,28 @@ export const MASTER_BARBERS: Barber[] = [
     experience: "6 Years",
     specialty: "Facial Treatments & Hair Conditioning",
     bio: "Combining classic barbering with restorative facial and hair conditioning care so you leave feeling refreshed from head to collar.",
-    image: "/images/timo/facial-1.jpg",
+    image: "/images/timo/blonde-design-fade.jpg",
     instagram: "@TIMOFirstclassbarbershop",
+    cuts: [
+      {
+        title: "Blonde Tint & Design",
+        service: "Hair Conditioning",
+        price: "MWK 6,000",
+        image: "/images/timo/blonde-design-fade.jpg",
+      },
+      {
+        title: "Curly Crop & Part",
+        service: "Cut and Wash",
+        price: "MWK 5,000",
+        image: "/images/timo/curly-part.jpg",
+      },
+      {
+        title: "Deep-Cleansing Facial",
+        service: "Facial Treatment",
+        price: "MWK 10,000",
+        image: "/images/timo/facial-2.jpg",
+      },
+    ],
   },
 ];
 

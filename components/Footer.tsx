@@ -11,8 +11,10 @@ const FOOTER_NAV = [
 
 const FOOTER_STUDIO = [
   { href: "/signup", label: "Sign Up & Membership" },
-  { href: "/contact", label: "Contact Us" },
+  { href: "/portal", label: "Customer QR Portal" },
+  { href: "/barber", label: "Barber & Staff Portal" },
   { href: "/admin", label: "Admin Dashboard" },
+  { href: "/contact", label: "Contact Us" },
   { href: `mailto:${SITE_INFO.email}`, label: SITE_INFO.email, external: true },
 ];
 

@@ -434,9 +434,23 @@ export function AdminDashboard() {
             <p className="mt-1 text-[11px] leading-snug text-[#6e6e6e]">
               1,000 MWK = 1 Point · 5% referral active
             </p>
+            <div className="mt-3 grid grid-cols-2 gap-1.5">
+              <Link
+                href="/portal"
+                className="rounded-xl border border-[#e5e5e5] py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+              >
+                Customer
+              </Link>
+              <Link
+                href="/barber"
+                className="rounded-xl border border-[#e5e5e5] py-1.5 text-[10px] font-medium text-[#111111] hover:bg-[#f7f7f7]"
+              >
+                Barber
+              </Link>
+            </div>
             <Link
               href="/"
-              className="mt-3 block w-full rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#262626]"
+              className="mt-2 block w-full rounded-xl bg-[#111111] py-2 text-[11px] font-medium text-white transition-colors hover:bg-[#262626]"
             >
               Public Website
             </Link>

@@ -1,0 +1,1367 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { useState, type FormEvent } from "react";
+import {
+  MASTER_BARBERS,
+  SERVICE_PACKAGES,
+  SITE_INFO,
+} from "@/lib/barbershop-data";
+import {
+  BarChartIcon,
+  CalendarIcon,
+  CheckCircleIcon,
+  CopyIcon,
+  ScanIcon,
+  ScissorsIcon,
+  ShieldLockIcon,
+  UserPlusIcon,
+  WalletIcon,
+} from "./PortalIcons";
+
+type BarberTab =
+  | "counter"
+  | "walkin"
+  | "schedule"
+  | "commission"
+  | "analytics";
+
+interface CustomerPastCut {
+  title: string;
+  service: string;
+  date: string;
+  image: string;
+}
+
+interface CheckedInCustomer {
+  code: string;
+  name: string;
+  phone: string;
+  points: number;
+  paidBookingService?: string;
+  recentCuts: CustomerPastCut[];
+}
+
+interface SaleReceipt {
+  customerName: string;
+  customerCode: string;
+  services: string[];
+  originalMwk: number;
+  discountMwk: number;
+  finalMwk: number;
+  pointsEarned: number;
+  pointsSpent: number;
+  commissionEarnedMwk: number;
+  paymentMethod: "Cash" | "Mobile Money" | "Card";
+}
+
+const KNOWN_CUSTOMERS: CheckedInCustomer[] = [
+  {
+    code: "FCB-8F92A1",
+    name: "Chisomo Banda",
+    phone: "+265999412801",
+    points: 65,
+    paidBookingService: "VIP Cut",
+    recentCuts: [
+      {
+        title: "High Taper & Razor Lineup",
+        service: "VIP Cut",
+        date: "02 Dec 2026",
+        image: "/images/timo/striped-high-fade.jpg",
+      },
+      {
+        title: "Sharp Beard Lineup",
+        service: "Cut and Wash",
+        date: "14 Nov 2026",
+        image: "/images/timo/clean-beard-lineup.jpg",
+      },
+    ],
+  },
+  {
+    code: "FCB-3D19C4",
+    name: "Kondwani Phiri",
+    phone: "+265888204119",
+    points: 42,
+    recentCuts: [
+      {
+        title: "Signature Wave Reshape",
+        service: "VIP Cut",
+        date: "11 Dec 2026",
+        image: "/images/timo/wave-transform.jpg",
+      },
+    ],
+  },
+  {
+    code: "FCB-7A44E0",
+    name: "Thabo Mwale",
+    phone: "+265991773540",
+    points: 110,
+    recentCuts: [
+      {
+        title: "Sponged Twist + Drop Fade",
+        service: "VIP Cut",
+        date: "09 Dec 2026",
+        image: "/images/timo/vip-twist.jpg",
+      },
+    ],
+  },
+];
+
+const BARBER_WEEKLY_ANALYTICS = [
+  { day: "Mon", cuts: 14, grossMwk: 62000, commMwk: 1850, scans: 14 },
+  { day: "Tue", cuts: 17, grossMwk: 79000, commMwk: 2350, scans: 16 },
+  { day: "Wed", cuts: 12, grossMwk: 54000, commMwk: 1600, scans: 12 },
+  { day: "Thu", cuts: 19, grossMwk: 88000, commMwk: 2650, scans: 18 },
+  { day: "Fri", cuts: 24, grossMwk: 116000, commMwk: 3400, scans: 23 },
+  { day: "Sat", cuts: 29, grossMwk: 142000, commMwk: 4250, scans: 28 },
+  { day: "Today", cuts: 13, grossMwk: 64000, commMwk: 1950, scans: 13 },
+];
+
+const BARBER_CUT_MIX = [
+  { name: "VIP Cut", count: 52, revenueMwk: 260000, pct: 41 },
+  { name: "Basic Cut", count: 36, revenueMwk: 108000, pct: 28 },
+  { name: "Cut and Wash", count: 19, revenueMwk: 95000, pct: 15 },
+  { name: "Kids Cut", count: 11, revenueMwk: 22000, pct: 9 },
+  { name: "Facial & Conditioning", count: 10, revenueMwk: 75000, pct: 7 },
+];
+
+const RECENT_SCANS_LOG = [
+  {
+    id: "sc-1",
+    customer: "Chisomo Banda",
+    code: "FCB-8F92A1",
+    method: "Camera QR Scan",
+    cutShown: "High Taper & Razor Lineup",
+    time: "09:14 AM",
+  },
+  {
+    id: "sc-2",
+    customer: "Thabo Mwale",
+    code: "FCB-7A44E0",
+    method: "Physical Card Scan",
+    cutShown: "Sponged Twist + Drop Fade",
+    time: "10:08 AM",
+  },
+  {
+    id: "sc-3",
+    customer: "Kondwani Phiri",
+    code: "FCB-3D19C4",
+    method: "Phone Search Lookup",
+    cutShown: "Signature Wave Reshape",
+    time: "11:42 AM",
+  },
+];
+
+const MY_TODAY_BOOKINGS = [
+  {
+    id: "mb1",
+    time: "10:30",
+    customer: "Chisomo Banda",
+    service: "VIP Cut",
+    paid: "PayChangu Paid (MWK 5,000)",
+    status: "Checked In",
+  },
+  {
+    id: "mb2",
+    time: "12:00",
+    customer: "Yamikani Chirwa",
+    service: "Cut and Wash",
+    paid: "PayChangu Paid (MWK 5,000)",
+    status: "Upcoming",
+  },
+  {
+    id: "mb3",
+    time: "15:00",
+    customer: "Pemphero Nkhoma",
+    service: "Facial Treatment",
+    paid: "PayChangu Paid (MWK 10,000)",
+    status: "Upcoming",
+  },
+];
+
+const MY_COMMISSION_SALES = [
+  {
+    id: "cs1",
+    customer: "Chisomo Banda",
+    service: "VIP Cut",
+    paidMwk: 5000,
+    commMwk: 250,
+    time: "Today · 09:20",
+  },
+  {
+    id: "cs2",
+    customer: "Thabo Mwale",
+    service: "Facial Treatment + Cut",
+    paidMwk: 15000,
+    commMwk: 750,
+    time: "Today · 10:15",
+  },
+  {
+    id: "cs3",
+    customer: "Dalitso Kamanga",
+    service: "Cut and Wash",
+    paidMwk: 5000,
+    commMwk: 250,
+    time: "Yesterday · 16:40",
+  },
+];
+
+function parseMwk(price: string) {
+  return Number(price.replace(/[^\d]/g, "")) || 3000;
+}
+
+export function BarberPortal() {
+  const [tab, setTab] = useState<BarberTab>("counter");
+  const [lookupInput, setLookupInput] = useState("");
+  const [lookupError, setLookupError] = useState("");
+  const [activeCustomer, setActiveCustomer] =
+    useState<CheckedInCustomer | null>(KNOWN_CUSTOMERS[0]);
+
+  const [selectedSlugs, setSelectedSlugs] = useState<string[]>(["vip-cut"]);
+  const [applyReward, setApplyReward] = useState(false);
+  const [payMethod, setPayMethod] = useState<"Cash" | "Mobile Money" | "Card">(
+    "Cash"
+  );
+  const [saleReceipt, setSaleReceipt] = useState<SaleReceipt | null>(null);
+
+  const [walkName, setWalkName] = useState("");
+  const [walkPhone, setWalkPhone] = useState("");
+  const [walkPin, setWalkPin] = useState("");
+  const [walkCardCode, setWalkCardCode] = useState("FCB-9C21A4");
+  const [walkMsg, setWalkMsg] = useState("");
+
+  const [copiedRef, setCopiedRef] = useState(false);
+  const [showBarberCutsRef, setShowBarberCutsRef] = useState(true);
+  const [analyticsRange, setAnalyticsRange] = useState<"7D" | "30D">("7D");
+  const signedBarber = MASTER_BARBERS[1];
+  const barberReferralLink =
+    "https://timofirstclass.com/signup?barber=kondwani-phiri";
+
+  const handleScanOrSearch = (codeOrPhone: string) => {
+    const clean = codeOrPhone.trim().toLowerCase();
+    if (!clean) {
+      setLookupError("Scan a QR code or enter a customer code / phone.");
+      return;
+    }
+    const found = KNOWN_CUSTOMERS.find(
+      (c) =>
+        c.code.toLowerCase() === clean ||
+        c.phone.replace(/\s+/g, "").includes(clean.replace(/\s+/g, "")) ||
+        c.name.toLowerCase().includes(clean)
+    );
+    if (!found) {
+      setLookupError(
+        "Unknown, replaced, or deactivated code. Check physical card or register walk-in."
+      );
+      return;
+    }
+    setLookupError("");
+    setActiveCustomer(found);
+    setSaleReceipt(null);
+    setApplyReward(false);
+  };
+
+  const toggleService = (slug: string) => {
+    setSelectedSlugs((prev) =>
+      prev.includes(slug) ? prev.filter((s) => s !== slug) : [...prev, slug]
+    );
+  };
+
+  const selectedItems = SERVICE_PACKAGES.filter((p) =>
+    selectedSlugs.includes(p.slug)
+  );
+  const originalTotal = selectedItems.reduce(
+    (sum, p) => sum + parseMwk(p.price),
+    0
+  );
+  const highestSinglePrice = selectedItems.reduce(
+    (max, p) => Math.max(max, parseMwk(p.price)),
+    0
+  );
+  const canRedeem = Boolean(activeCustomer && activeCustomer.points >= 50);
+  const discountMwk =
+    applyReward && canRedeem && selectedItems.length > 0
+      ? Math.round(highestSinglePrice * 0.5)
+      : 0;
+  const finalTotal = Math.max(0, originalTotal - discountMwk);
+  const pointsEarned = Math.floor(finalTotal / 1000);
+  const commissionEarnedMwk = Math.round(finalTotal * 0.05);
+
+  const handleConfirmSale = () => {
+    if (!activeCustomer || selectedItems.length === 0) return;
+    const spent = discountMwk > 0 ? 50 : 0;
+    const receipt: SaleReceipt = {
+      customerName: activeCustomer.name,
+      customerCode: activeCustomer.code,
+      services: selectedItems.map((s) => s.title),
+      originalMwk: originalTotal,
+      discountMwk,
+      finalMwk: finalTotal,
+      pointsEarned,
+      pointsSpent: spent,
+      commissionEarnedMwk,
+      paymentMethod: payMethod,
+    };
+    setActiveCustomer({
+      ...activeCustomer,
+      points: activeCustomer.points - spent + pointsEarned,
+    });
+    setSaleReceipt(receipt);
+  };
+
+  const handleRegisterWalkIn = (e: FormEvent) => {
+    e.preventDefault();
+    if (
+      !walkName.trim() ||
+      walkPhone.trim().length < 7 ||
+      walkPin.length !== 6
+    ) {
+      setWalkMsg("Enter name, valid Malawian phone, and 6-digit PIN.");
+      return;
+    }
+    const newCust: CheckedInCustomer = {
+      code: walkCardCode.trim().toUpperCase() || "FCB-NEW001",
+      name: walkName.trim(),
+      phone: walkPhone.trim(),
+      points: 0,
+      recentCuts: [],
+    };
+    setActiveCustomer(newCust);
+    setWalkMsg(
+      `Registered ${newCust.name} (${newCust.code}) under your referral! Ready at counter.`
+    );
+    setWalkName("");
+    setWalkPhone("");
+    setWalkPin("");
+  };
+
+  const handleCopyRef = async () => {
+    try {
+      await navigator.clipboard.writeText(barberReferralLink);
+      setCopiedRef(true);
+      setTimeout(() => setCopiedRef(false), 2000);
+    } catch {
+      setCopiedRef(false);
+    }
+  };
+
+  return (
+    <div className="min-h-[100svh] w-full bg-[#f6f6f6] pb-24 text-[#111111] lg:pb-12">
+      {/* Top Sticky Staff Header */}
+      <header className="sticky top-0 z-30 border-b border-[#e5e5e5] bg-white/95 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] items-center justify-between gap-3 px-4 py-3 md:px-8">
+          <div className="flex items-center gap-2.5">
+            <Image
+              src={SITE_INFO.logo}
+              alt="TIMO FIRST CLASS Logo"
+              width={32}
+              height={32}
+              className="h-8 w-8 rounded-full object-cover ring-1 ring-[#e5e5e5]"
+            />
+            <div>
+              <p className="text-xs font-semibold tracking-tight text-[#111111] sm:text-sm">
+                TIMO FIRST CLASS
+              </p>
+              <p className="text-[10px] text-[#6e6e6e]">
+                Barber &amp; Counter Portal
+              </p>
+            </div>
+          </div>
+
+          {/* Desktop Center Tab Switcher */}
+          <nav
+            aria-label="Barber desktop navigation"
+            className="hidden items-center gap-1 rounded-full bg-[#f2f2f2] p-1 lg:flex"
+          >
+            {[
+              { id: "counter" as BarberTab, label: "Counter & QR" },
+              { id: "walkin" as BarberTab, label: "Walk-In Registration" },
+              { id: "schedule" as BarberTab, label: "My Day's Chairs" },
+              { id: "commission" as BarberTab, label: "My 5% Commission" },
+              { id: "analytics" as BarberTab, label: "Analytics & Cuts" },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium transition-all ${
+                  tab === item.id
+                    ? "bg-[#111111] text-white shadow-2xs"
+                    : "text-[#525252] hover:text-[#111111]"
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/portal"
+              className="rounded-full border border-[#e5e5e5] bg-white px-3 py-1.5 text-[11px] font-medium text-[#525252] transition-colors hover:border-[#111111] hover:text-[#111111]"
+            >
+              Customer UI
+            </Link>
+            <Link
+              href="/admin"
+              className="hidden rounded-full border border-[#e5e5e5] bg-white px-3 py-1.5 text-[11px] font-medium text-[#525252] transition-colors hover:border-[#111111] hover:text-[#111111] sm:inline-flex"
+            >
+              Admin
+            </Link>
+            <Link
+              href="/"
+              className="rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#262626]"
+            >
+              Website
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Responsive Container: Centered single-column on mobile, 12-col counter workstation on desktop */}
+      <div className="mx-auto grid w-full max-w-[1280px] grid-cols-1 gap-6 px-4 pt-5 md:px-8 md:pt-8 lg:grid-cols-12">
+        {/* LEFT COLUMN (Barber Identity + Live Check-In Card) */}
+        <aside className="space-y-4 lg:col-span-5 xl:col-span-4">
+          <div className="rounded-3xl bg-[#111111] p-6 text-white shadow-lg">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white text-xs font-bold text-[#111111]">
+                  KP
+                </span>
+                <div>
+                  <p className="text-[11px] text-white/60">Signed in as Barber</p>
+                  <p className="text-sm font-semibold tracking-tight">
+                    {signedBarber.name}
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full border border-white/15 bg-white/10 px-3 py-1 font-mono text-[10px] text-[#f59e0b]">
+                5% Rate
+              </span>
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+                <p className="text-[11px] text-white/65">My Today Commission</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-white">
+                  MWK 1,000
+                </p>
+                <p className="mt-0.5 text-[10px] text-white/55">
+                  Own referrals only
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] p-4">
+                <p className="text-[11px] text-white/65">My Day&apos;s Chairs</p>
+                <p className="mt-1 font-mono text-xl font-semibold text-white">
+                  {MY_TODAY_BOOKINGS.length}
+                </p>
+                <p className="mt-0.5 text-[10px] text-white/55">
+                  Role-scoped view
+                </p>
+              </div>
+            </div>
+
+            {/* Active Checked-In Customer Pill */}
+            {activeCustomer && (
+              <div className="mt-5 rounded-2xl bg-white p-4 text-[#111111]">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-mono text-[10px] font-medium text-[#6e6e6e] uppercase">
+                      Active Counter Check-In
+                    </p>
+                    <p className="mt-0.5 text-sm font-semibold text-[#111111]">
+                      {activeCustomer.name}
+                    </p>
+                    <p className="font-mono text-[11px] text-[#6e6e6e]">
+                      {activeCustomer.code} ·{" "}
+                      {activeCustomer.paidBookingService
+                        ? `Paid: ${activeCustomer.paidBookingService}`
+                        : "Counter Pay"}
+                    </p>
+                  </div>
+                  <span className="rounded-full bg-[#111111] px-3 py-1 font-mono text-xs font-semibold text-white">
+                    {activeCustomer.points} pts
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Privacy & Access Reminder Card (SEC-06 / FBK-04) */}
+          <div className="flex items-start gap-3 rounded-3xl border border-[#e5e5e5] bg-white p-5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#f5f5f5] text-[#111111]">
+              <ShieldLockIcon className="h-4 w-4" />
+            </span>
+            <div className="text-xs leading-relaxed text-[#6e6e6e]">
+              <p className="font-semibold text-[#111111]">
+                Role-Scoped Privacy (SEC-06)
+              </p>
+              <p className="mt-0.5">
+                You see only your own bookings and 5% commission. Customer
+                reviews remain private to the Shop Administrator.
+              </p>
+            </div>
+          </div>
+        </aside>
+
+        {/* RIGHT COLUMN (Main Counter Flow) */}
+        <main className="space-y-5 lg:col-span-7 xl:col-span-8">
+          {/* ================= TAB 1: SCAN QR & RECORD SERVICES ================= */}
+          {tab === "counter" && (
+            <>
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h1 className="text-base font-semibold text-[#111111]">
+                      1. Scan Customer QR / Lookup
+                    </h1>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Camera check-in or search by customer code / +265 phone.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleScanOrSearch("FCB-8F92A1")}
+                    className="inline-flex min-h-10 cursor-pointer items-center gap-2 rounded-xl bg-[#111111] px-4 text-xs font-medium text-white hover:bg-[#262626]"
+                  >
+                    <ScanIcon className="h-4 w-4" />
+                    <span>Simulate QR Scan</span>
+                  </button>
+                </div>
+
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={lookupInput}
+                    onChange={(e) => setLookupInput(e.target.value)}
+                    placeholder="Enter code (FCB-...) or +265 phone"
+                    aria-label="Customer code or phone"
+                    className="h-11 flex-1 rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-4 text-xs focus:border-[#111111] focus:bg-white focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleScanOrSearch(lookupInput)}
+                    className="min-h-11 cursor-pointer rounded-xl bg-[#111111] px-5 text-xs font-medium text-white hover:bg-[#262626]"
+                  >
+                    Find
+                  </button>
+                </div>
+
+                {lookupError && (
+                  <p className="text-xs font-medium text-[#dc2626]">
+                    {lookupError}
+                  </p>
+                )}
+
+                {activeCustomer && (
+                  <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <p className="text-xs font-semibold text-[#111111]">
+                          Cuts Provided Reference · {activeCustomer.name}
+                        </p>
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Past cuts for this client + your chair portfolio for
+                          quick style confirmation.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setShowBarberCutsRef((p) => !p)}
+                        className="cursor-pointer rounded-full border border-[#e5e5e5] bg-white px-3 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+                      >
+                        {showBarberCutsRef
+                          ? "Hide My Portfolio"
+                          : "Show My Portfolio"}
+                      </button>
+                    </div>
+
+                    {activeCustomer.recentCuts.length > 0 && (
+                      <div>
+                        <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#6e6e6e] uppercase">
+                          Customer&apos;s Previous Cuts
+                        </p>
+                        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+                          {activeCustomer.recentCuts.map((cut) => (
+                            <div
+                              key={cut.title}
+                              className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
+                            >
+                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                                <Image
+                                  src={cut.image}
+                                  alt={cut.title}
+                                  fill
+                                  sizes="160px"
+                                  className="object-cover object-[50%_28%]"
+                                />
+                              </div>
+                              <div className="p-2">
+                                <p className="truncate text-[11px] font-semibold text-[#111111]">
+                                  {cut.title}
+                                </p>
+                                <p className="truncate font-mono text-[10px] text-[#6e6e6e]">
+                                  {cut.service} · {cut.date}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {showBarberCutsRef && (
+                      <div className="border-t border-[#e5e5e5] pt-3">
+                        <p className="mb-2 font-mono text-[10px] font-semibold tracking-wider text-[#6e6e6e] uppercase">
+                          Cuts Provided by {signedBarber.name}
+                        </p>
+                        <div className="grid grid-cols-3 gap-2">
+                          {signedBarber.cuts.map((cut) => (
+                            <div
+                              key={cut.title}
+                              className="overflow-hidden rounded-xl border border-[#e5e5e5] bg-white"
+                            >
+                              <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                                <Image
+                                  src={cut.image}
+                                  alt={cut.title}
+                                  fill
+                                  sizes="150px"
+                                  className="object-cover object-[50%_28%]"
+                                />
+                              </div>
+                              <div className="p-2">
+                                <p className="truncate text-[11px] font-semibold text-[#111111]">
+                                  {cut.title}
+                                </p>
+                                <p className="truncate font-mono text-[10px] text-[#6e6e6e]">
+                                  {cut.price}
+                                </p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {saleReceipt ? (
+                /* Counter Sale Receipt Ticket */
+                <div className="form-switch-anim rounded-3xl bg-[#111111] p-5 text-white">
+                  <div className="rounded-2xl bg-white p-6 text-[#111111]">
+                    <div className="flex flex-col items-center border-b border-dashed border-[#d4d4d4] pb-4 text-center">
+                      <span className="flex h-11 w-11 items-center justify-center rounded-full bg-[#111111] text-white">
+                        <CheckCircleIcon className="h-5 w-5" />
+                      </span>
+                      <p className="mt-2.5 text-xs font-medium text-[#6e6e6e]">
+                        Counter Sale Confirmed
+                      </p>
+                      <p className="mt-1 text-base font-semibold text-[#111111]">
+                        {saleReceipt.customerName} ({saleReceipt.customerCode})
+                      </p>
+                    </div>
+
+                    <div className="my-4 space-y-2.5 text-xs">
+                      <div className="flex justify-between">
+                        <span className="text-[#6e6e6e]">Services</span>
+                        <span className="text-right font-medium text-[#111111]">
+                          {saleReceipt.services.join(", ")}
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#6e6e6e]">Payment Method</span>
+                        <span className="font-medium text-[#111111]">
+                          {saleReceipt.paymentMethod}
+                        </span>
+                      </div>
+                      {saleReceipt.pointsSpent > 0 && (
+                        <div className="flex justify-between text-[#e58e1a]">
+                          <span>50-Pt Reward (50% Off)</span>
+                          <span className="font-mono">
+                            -MWK {saleReceipt.discountMwk.toLocaleString()}
+                          </span>
+                        </div>
+                      )}
+                      <div className="flex justify-between">
+                        <span className="text-[#6e6e6e]">Points Credited</span>
+                        <span className="font-mono font-semibold text-[#111111]">
+                          +{saleReceipt.pointsEarned} pts
+                        </span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span className="text-[#6e6e6e]">
+                          Your 5% Commission
+                        </span>
+                        <span className="font-mono font-semibold text-[#111111]">
+                          +MWK{" "}
+                          {saleReceipt.commissionEarnedMwk.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-dashed border-[#d4d4d4] pt-4">
+                      <span className="text-xs font-medium text-[#6e6e6e]">
+                        Total Collected
+                      </span>
+                      <span className="font-mono text-lg font-semibold text-[#111111]">
+                        MWK {saleReceipt.finalMwk.toLocaleString()}
+                      </span>
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSaleReceipt(null)}
+                    className="mt-4 w-full cursor-pointer rounded-xl bg-white py-3 text-xs font-semibold text-[#111111]"
+                  >
+                    Record Next Customer →
+                  </button>
+                </div>
+              ) : (
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6 space-y-5">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <h2 className="text-base font-semibold text-[#111111]">
+                        2. Record Services (Auto Total · SVC-02)
+                      </h2>
+                      <p className="text-xs text-[#6e6e6e]">
+                        Tap services performed. Manual amount entry is disabled.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {SERVICE_PACKAGES.map((svc) => {
+                      const active = selectedSlugs.includes(svc.slug);
+                      return (
+                        <button
+                          key={svc.id}
+                          type="button"
+                          onClick={() => toggleService(svc.slug)}
+                          aria-pressed={active}
+                          className={`flex min-h-[72px] cursor-pointer flex-col justify-between rounded-2xl border p-3.5 text-left transition-all ${
+                            active
+                              ? "border-[#111111] bg-[#111111] text-white"
+                              : "border-[#e5e5e5] bg-[#fafafa] text-[#111111] hover:border-[#111111]"
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-semibold leading-tight">
+                              {svc.title}
+                            </span>
+                            <ScissorsIcon className="h-3.5 w-3.5 shrink-0 opacity-70" />
+                          </div>
+                          <span
+                            className={`mt-2 font-mono text-xs ${
+                              active ? "text-white/85" : "text-[#6e6e6e]"
+                            }`}
+                          >
+                            {svc.price}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Redemption Toggle */}
+                  <button
+                    type="button"
+                    disabled={!canRedeem || selectedItems.length === 0}
+                    onClick={() => setApplyReward((p) => !p)}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-2xl border px-4 py-3.5 text-left text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                      applyReward
+                        ? "border-[#e58e1a] bg-[#fff7ed] text-[#111111]"
+                        : "border-[#e5e5e5] bg-[#fafafa] text-[#525252]"
+                    }`}
+                  >
+                    <span>
+                      Apply 50-Pt Reward (50% off 1 service)
+                      <span className="block text-[11px] text-[#6e6e6e]">
+                        {canRedeem
+                          ? `Customer has ${activeCustomer?.points} pts`
+                          : "Needs 50+ pts"}
+                      </span>
+                    </span>
+                    <span className="font-mono font-semibold">
+                      {applyReward ? "APPLIED ✓" : "OFF"}
+                    </span>
+                  </button>
+
+                  {/* Payment Method */}
+                  <div className="grid grid-cols-3 gap-2.5">
+                    {(["Cash", "Mobile Money", "Card"] as const).map(
+                      (method) => (
+                        <button
+                          key={method}
+                          type="button"
+                          onClick={() => setPayMethod(method)}
+                          className={`min-h-11 cursor-pointer rounded-xl border text-xs font-medium transition-colors ${
+                            payMethod === method
+                              ? "border-[#111111] bg-[#111111] text-white"
+                              : "border-[#e5e5e5] bg-white text-[#525252] hover:border-[#111111]"
+                          }`}
+                        >
+                          {method}
+                        </button>
+                      )
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#ececec] pt-4">
+                    <div>
+                      <p className="text-xs text-[#6e6e6e]">
+                        Total · +{pointsEarned} pts · +MWK{" "}
+                        {commissionEarnedMwk.toLocaleString()} commission
+                      </p>
+                      <p className="font-mono text-2xl font-semibold text-[#111111]">
+                        MWK {finalTotal.toLocaleString()}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={!activeCustomer || selectedItems.length === 0}
+                      onClick={handleConfirmSale}
+                      className="min-h-12 cursor-pointer rounded-xl bg-[#111111] px-6 text-xs font-semibold text-white hover:bg-[#262626] disabled:opacity-40"
+                    >
+                      Confirm Counter Sale
+                    </button>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          {/* ================= TAB 2: REGISTER WALK-IN + PHYSICAL CARD ================= */}
+          {tab === "walkin" && (
+            <form
+              onSubmit={handleRegisterWalkIn}
+              className="space-y-4 rounded-3xl border border-[#e5e5e5] bg-white p-6"
+            >
+              <div>
+                <h1 className="text-base font-semibold text-[#111111]">
+                  Register Walk-In &amp; Link Physical Card (REG-10)
+                </h1>
+                <p className="text-xs text-[#6e6e6e]">
+                  Customer is linked to you as Referring Barber for 5% daily
+                  commission.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="walk-name"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    Customer Full Name *
+                  </label>
+                  <input
+                    id="walk-name"
+                    type="text"
+                    required
+                    value={walkName}
+                    onChange={(e) => setWalkName(e.target.value)}
+                    placeholder="e.g. Pemphero Nkhoma"
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="walk-phone"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    Malawian Phone Number *
+                  </label>
+                  <input
+                    id="walk-phone"
+                    type="tel"
+                    required
+                    value={walkPhone}
+                    onChange={(e) => setWalkPhone(e.target.value)}
+                    placeholder="+265 999 000 000"
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="walk-pin"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    6-Digit PIN *
+                  </label>
+                  <input
+                    id="walk-pin"
+                    type="password"
+                    inputMode="numeric"
+                    maxLength={6}
+                    required
+                    value={walkPin}
+                    onChange={(e) =>
+                      setWalkPin(e.target.value.replace(/\D/g, "").slice(0, 6))
+                    }
+                    placeholder="6 digits"
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="walk-card"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    Physical Card Code
+                  </label>
+                  <input
+                    id="walk-card"
+                    type="text"
+                    value={walkCardCode}
+                    onChange={(e) => setWalkCardCode(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                  />
+                </div>
+              </div>
+
+              {walkMsg && (
+                <p className="rounded-xl bg-[#fafafa] p-3 text-xs font-medium text-[#111111] ring-1 ring-[#e5e5e5]">
+                  {walkMsg}
+                </p>
+              )}
+
+              <button
+                type="submit"
+                className="w-full cursor-pointer rounded-xl bg-[#111111] py-3.5 text-xs font-semibold text-white hover:bg-[#262626]"
+              >
+                Register Walk-In &amp; Link Card
+              </button>
+            </form>
+          )}
+
+          {/* ================= TAB 3: MY DAY'S BOOKINGS ================= */}
+          {tab === "schedule" && (
+            <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-4">
+              <div>
+                <h1 className="text-base font-semibold text-[#111111]">
+                  My Day&apos;s Bookings (Julian Kane Only)
+                </h1>
+                <p className="text-xs text-[#6e6e6e]">
+                  Confirmed PayChangu appointments assigned to your chair today.
+                </p>
+              </div>
+
+              <div className="space-y-3">
+                {MY_TODAY_BOOKINGS.map((b) => (
+                  <div
+                    key={b.id}
+                    className="flex items-center justify-between gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4"
+                  >
+                    <div>
+                      <p className="text-xs font-semibold text-[#111111]">
+                        {b.time} · {b.customer}
+                      </p>
+                      <p className="text-xs text-[#525252]">{b.service}</p>
+                      <p className="font-mono text-[11px] text-[#6e6e6e]">
+                        {b.paid}
+                      </p>
+                    </div>
+                    <span
+                      className={`rounded-full px-3 py-1 font-mono text-[11px] font-medium ${
+                        b.status === "Checked In"
+                          ? "bg-[#111111] text-white"
+                          : "bg-white text-[#525252] ring-1 ring-[#e5e5e5]"
+                      }`}
+                    >
+                      {b.status}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ================= TAB 4: MY 5% COMMISSION & REFERRAL LINK ================= */}
+          {tab === "commission" && (
+            <div className="space-y-5">
+              <div className="flex flex-col justify-between gap-4 rounded-3xl border border-[#e5e5e5] bg-white p-6 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <h1 className="text-base font-semibold text-[#111111]">
+                    My Personal Referral Link &amp; QR (REF-04)
+                  </h1>
+                  <p className="max-w-md text-xs text-[#6e6e6e]">
+                    Earn <strong>5% daily referral commission</strong> on all
+                    services paid by customers who join through your link.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopyRef}
+                  className="inline-flex shrink-0 cursor-pointer items-center gap-2 rounded-xl bg-[#111111] px-4 py-2.5 text-xs font-medium text-white hover:bg-[#262626]"
+                >
+                  <CopyIcon className="h-3.5 w-3.5" />
+                  <span>{copiedRef ? "Link Copied!" : "Copy Referral Link"}</span>
+                </button>
+              </div>
+
+              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    My Referral Sales Behind Commission
+                  </h2>
+                  <span className="font-mono text-xs font-semibold text-[#111111]">
+                    Month Total: MWK 59,000
+                  </span>
+                </div>
+
+                <div className="divide-y divide-[#f2f2f2]">
+                  {MY_COMMISSION_SALES.map((row) => (
+                    <div
+                      key={row.id}
+                      className="flex items-center justify-between py-3.5 text-xs"
+                    >
+                      <div>
+                        <p className="font-semibold text-[#111111]">
+                          {row.customer} · {row.service}
+                        </p>
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Paid MWK {row.paidMwk.toLocaleString()} · {row.time}
+                        </p>
+                      </div>
+                      <span className="font-mono font-semibold text-[#111111]">
+                        +MWK {row.commMwk.toLocaleString()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          {/* ================= TAB 5: ANALYTICS, GRAPHS, SCANS & CUTS MADE ================= */}
+          {tab === "analytics" && (
+            <div className="space-y-5">
+              {/* Top Metric Cards (Own Scope Only · SEC-06) */}
+              <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <p className="text-[11px] font-medium text-[#6e6e6e]">
+                    Gross Cut Revenue
+                  </p>
+                  <p className="mt-1.5 font-mono text-xl font-semibold text-[#111111]">
+                    MWK 605K
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] font-medium text-[#e58e1a]">
+                    Last 7 days · 128 cuts
+                  </p>
+                </div>
+
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <p className="text-[11px] font-medium text-[#6e6e6e]">
+                    Gross 5% Commission
+                  </p>
+                  <p className="mt-1.5 font-mono text-xl font-semibold text-[#111111]">
+                    MWK 59,000
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-[#6e6e6e]">
+                    This month · Own referrals
+                  </p>
+                </div>
+
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <p className="text-[11px] font-medium text-[#6e6e6e]">
+                    QR Scans &amp; Check-Ins
+                  </p>
+                  <p className="mt-1.5 font-mono text-xl font-semibold text-[#111111]">
+                    124 Scans
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-[#6e6e6e]">
+                    96% QR · 4% Phone lookup
+                  </p>
+                </div>
+
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5">
+                  <p className="text-[11px] font-medium text-[#6e6e6e]">
+                    Walk-In Referrals
+                  </p>
+                  <p className="mt-1.5 font-mono text-xl font-semibold text-[#111111]">
+                    19 Joined
+                  </p>
+                  <p className="mt-1 font-mono text-[10px] text-[#6e6e6e]">
+                    Linked to {signedBarber.name}
+                  </p>
+                </div>
+              </div>
+
+              {/* Visual Chart: Gross Revenue & Commission Trend + Cuts Made */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 xl:col-span-7">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-semibold text-[#111111]">
+                        Daily Gross Commission &amp; Cuts Graph
+                      </h2>
+                      <p className="text-xs text-[#6e6e6e]">
+                        Calculated from confirmed counter sales and PayChangu
+                        check-ins.
+                      </p>
+                    </div>
+                    <div className="flex rounded-full bg-[#f2f2f2] p-1">
+                      {(["7D", "30D"] as const).map((r) => (
+                        <button
+                          key={r}
+                          type="button"
+                          onClick={() => setAnalyticsRange(r)}
+                          className={`cursor-pointer rounded-full px-3 py-1 font-mono text-[11px] font-medium ${
+                            analyticsRange === r
+                              ? "bg-[#111111] text-white"
+                              : "text-[#6e6e6e]"
+                          }`}
+                        >
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Clean Bar Graph in Black + Accent Amber */}
+                  <div className="grid h-48 grid-cols-7 items-end gap-2 border-b border-[#ececec] pb-3 pt-4">
+                    {BARBER_WEEKLY_ANALYTICS.map((d) => {
+                      const mult = analyticsRange === "30D" ? 3.4 : 1;
+                      const maxVal = 145000;
+                      const barPct = Math.min(
+                        100,
+                        Math.round((d.grossMwk / maxVal) * 100)
+                      );
+                      const commDisplay = Math.round(d.commMwk * mult);
+                      return (
+                        <div
+                          key={d.day}
+                          className="group flex h-full flex-col items-center justify-end gap-1.5"
+                        >
+                          <span className="font-mono text-[9px] font-semibold text-[#111111]">
+                            {d.cuts}
+                          </span>
+                          <div className="relative flex w-full max-w-[34px] flex-1 items-end overflow-hidden rounded-t-xl bg-[#f5f5f5]">
+                            <div
+                              style={{ height: `${barPct}%` }}
+                              className={`w-full rounded-t-xl transition-all duration-500 ${
+                                d.day === "Sat"
+                                  ? "bg-[#e58e1a]"
+                                  : "bg-[#111111] group-hover:bg-[#333333]"
+                              }`}
+                              title={`${d.day}: ${d.cuts} cuts · MWK ${commDisplay.toLocaleString()} comm`}
+                            />
+                          </div>
+                          <span className="font-mono text-[10px] text-[#6e6e6e]">
+                            {d.day}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#6e6e6e]">
+                    <span>Bar height = Daily Cut Revenue (MWK)</span>
+                    <span className="font-mono text-[#111111]">
+                      Peak Day: Sat (29 cuts · MWK 4,250 comm)
+                    </span>
+                  </div>
+                </div>
+
+                {/* Cuts Breakdown & QR Scan Analysis */}
+                <div className="space-y-4 xl:col-span-5">
+                  <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3.5">
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Cuts Made by Service
+                    </h2>
+                    <div className="space-y-3">
+                      {BARBER_CUT_MIX.map((item) => (
+                        <div key={item.name} className="space-y-1">
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="font-medium text-[#111111]">
+                              {item.name} ({item.count})
+                            </span>
+                            <span className="font-mono text-[11px] text-[#6e6e6e]">
+                              MWK {item.revenueMwk.toLocaleString()}
+                            </span>
+                          </div>
+                          <div className="h-2 w-full overflow-hidden rounded-full bg-[#f2f2f2]">
+                            <div
+                              style={{ width: `${item.pct}%` }}
+                              className="h-full rounded-full bg-[#111111]"
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 space-y-3">
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      QR Scans &amp; Check-In Breakdown
+                    </h2>
+                    <div className="grid grid-cols-2 gap-2.5 text-xs">
+                      <div className="rounded-2xl bg-[#fafafa] p-3">
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Camera QR Scans
+                        </p>
+                        <p className="mt-0.5 font-mono text-base font-semibold text-[#111111]">
+                          98
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-[#fafafa] p-3">
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          Physical Cards
+                        </p>
+                        <p className="mt-0.5 font-mono text-base font-semibold text-[#111111]">
+                          26
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-[#fafafa] p-3">
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          PayChangu Arrivals
+                        </p>
+                        <p className="mt-0.5 font-mono text-base font-semibold text-[#111111]">
+                          41
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-[#fafafa] p-3">
+                        <p className="text-[11px] text-[#6e6e6e]">
+                          50-Pt Redemptions
+                        </p>
+                        <p className="mt-0.5 font-mono text-base font-semibold text-[#e58e1a]">
+                          9
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Recent Scans + My Cuts Gallery */}
+              <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 xl:col-span-5">
+                  <h2 className="mb-3 text-sm font-semibold text-[#111111]">
+                    Recent Check-In Scans Today
+                  </h2>
+                  <div className="divide-y divide-[#f2f2f2]">
+                    {RECENT_SCANS_LOG.map((scan) => (
+                      <div key={scan.id} className="py-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-[#111111]">
+                            {scan.customer}
+                          </span>
+                          <span className="font-mono text-[10px] text-[#8c8c8c]">
+                            {scan.time}
+                          </span>
+                        </div>
+                        <p className="mt-0.5 text-[11px] text-[#6e6e6e]">
+                          {scan.method} · {scan.cutShown}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6 xl:col-span-7">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      My Cuts Portfolio ({signedBarber.name})
+                    </h2>
+                    <span className="font-mono text-[11px] text-[#6e6e6e]">
+                      Visible to clients when picking a barber
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    {signedBarber.cuts.map((cut) => (
+                      <div
+                        key={cut.title}
+                        className="overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                      >
+                        <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                          <Image
+                            src={cut.image}
+                            alt={cut.title}
+                            fill
+                            sizes="220px"
+                            className="object-cover object-[50%_28%]"
+                          />
+                        </div>
+                        <div className="p-3">
+                          <p className="truncate text-xs font-semibold text-[#111111]">
+                            {cut.title}
+                          </p>
+                          <p className="mt-0.5 font-mono text-[11px] text-[#6e6e6e]">
+                            {cut.service} · {cut.price}
+                          </p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Centered Full-Width Mobile Bottom Navigation Dock (Hidden on lg+ desktop) */}
+      <nav
+        aria-label="Barber mobile navigation"
+        className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#e5e5e5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <div className="mx-auto grid max-w-md grid-cols-5 items-center py-2 text-center">
+          {[
+            {
+              id: "counter" as BarberTab,
+              label: "Counter",
+              icon: <ScanIcon className="h-5 w-5" />,
+            },
+            {
+              id: "walkin" as BarberTab,
+              label: "Walk-In",
+              icon: <UserPlusIcon className="h-5 w-5" />,
+            },
+            {
+              id: "schedule" as BarberTab,
+              label: "Chairs",
+              icon: <CalendarIcon className="h-5 w-5" />,
+            },
+            {
+              id: "commission" as BarberTab,
+              label: "My 5%",
+              icon: <WalletIcon className="h-5 w-5" />,
+            },
+            {
+              id: "analytics" as BarberTab,
+              label: "Graphs",
+              icon: <BarChartIcon className="h-5 w-5" />,
+            },
+          ].map((item) => {
+            const active = tab === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTab(item.id)}
+                className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+                  active ? "text-[#111111]" : "text-[#8c8c8c]"
+                }`}
+              >
+                <span
+                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
+                    active ? "bg-[#111111] text-white" : ""
+                  }`}
+                >
+                  {item.icon}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      </nav>
+    </div>
+  );
+}

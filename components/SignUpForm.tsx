@@ -349,19 +349,22 @@ export function SignUpForm() {
                 </>
               )}
             </p>
-            <div className="pt-2">
+            <div className="flex flex-wrap justify-center gap-3 pt-2">
+              <RollButton href="/portal" variant="primary" size="md">
+                Open QR &amp; Points Portal
+              </RollButton>
               <RollButton
                 onClick={() =>
                   switchMode(
                     submitted.mode === "forgot-reset" ? "signin" : submitted.mode
                   )
                 }
-                variant="primary"
+                variant="outline"
                 size="md"
               >
                 {submitted.mode === "forgot-reset"
                   ? "Proceed to Log In"
-                  : "Back to Portal"}
+                  : "Back"}
               </RollButton>
             </div>
           </div>

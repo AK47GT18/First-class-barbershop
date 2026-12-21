@@ -25,9 +25,6 @@ export const metadata: Metadata = {
   },
   description:
     "Make a statement with your cut. VIP Cuts, Basic Cuts, Cut & Wash, Kids Cuts, Facial Treatments, and Hair Conditioning in Chirimba, Blantyre.",
-  icons: {
-    icon: "/images/timo/timo-logo.png",
-  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

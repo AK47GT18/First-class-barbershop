@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useState } from "react";
 import type { Barber } from "@/lib/barbershop-data";
 import { RollButton } from "./RollButton";
@@ -34,13 +35,13 @@ export function BarberShowcase({ barbers }: { barbers: Barber[] }) {
             grooming at affordable prices.
           </p>
           <p className="text-sm leading-relaxed text-[#6e6e6e] md:col-span-7">
-            Every chair is led by an experienced, friendly specialist. Select a
-            barber below to inspect their specialty and years behind the chair.
+            Click any barber below to inspect their specialty and view real cuts
+            they have provided before choosing your chair.
           </p>
         </div>
       </div>
 
-      {/* 4-Column Staff Cards (No staff photos — clean typographic cards) */}
+      {/* 4-Column Staff Cards (No staff portraits — clean typographic selector cards) */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {barbers.map((barber) => {
           const isSelected = barber.id === active?.id;
@@ -77,7 +78,7 @@ export function BarberShowcase({ barbers }: { barbers: Barber[] }) {
                 </h3>
                 <p className="text-xs text-[#6e6e6e]">{barber.role}</p>
                 <p className="pt-1 font-mono text-[11px] text-[#e58e1a]">
-                  {barber.specialty}
+                  View {barber.cuts.length} cuts →
                 </p>
               </div>
             </button>
@@ -107,27 +108,75 @@ export function BarberShowcase({ barbers }: { barbers: Barber[] }) {
                 {active?.specialty ?? "VIP Cuts & Precision Fades"}
               </p>
             </div>
-            <RollButton href="/signup" variant="glass" size="sm">
+            <RollButton href="/portal" variant="glass" size="sm">
               Book Now
             </RollButton>
           </div>
         </div>
       </div>
 
-      {/* Selected Barber Detail Strip */}
+      {/* Selected Barber Bio + Cuts Portfolio Grid */}
       {active && (
-        <div className="form-switch-anim flex flex-col justify-between gap-4 rounded-2xl border border-[#ececec] bg-[#f7f7f7] p-6 md:flex-row md:items-center">
-          <div className="space-y-1">
-            <p className="font-mono text-xs font-medium text-[#111111] uppercase">
-              {active.name} · {active.role}
-            </p>
-            <p className="max-w-3xl text-sm leading-relaxed text-[#525252]">
-              {active.bio}
-            </p>
+        <div
+          key={active.id}
+          className="form-switch-anim space-y-6 rounded-3xl border border-[#ececec] bg-[#f7f7f7] p-6 md:p-8"
+        >
+          <div className="flex flex-col justify-between gap-4 border-b border-[#e5e5e5] pb-5 md:flex-row md:items-center">
+            <div className="space-y-1">
+              <p className="font-mono text-xs font-medium text-[#111111] uppercase">
+                {active.name} · {active.role}
+              </p>
+              <p className="max-w-3xl text-sm leading-relaxed text-[#525252]">
+                {active.bio}
+              </p>
+            </div>
+            <div className="shrink-0 font-mono text-xs text-[#6e6e6e] md:text-right">
+              <span className="block font-semibold text-[#111111]">
+                {active.specialty}
+              </span>
+              <span>{active.experience} Experience</span>
+            </div>
           </div>
-          <div className="shrink-0 font-mono text-xs text-[#6e6e6e] md:text-right">
-            <span className="block text-[#111111]">{active.specialty}</span>
-            <span>{active.experience} Experience</span>
+
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h3 className="text-sm font-semibold text-[#111111]">
+                Cuts provided by {active.name}
+              </h3>
+              <span className="font-mono text-xs text-[#6e6e6e]">
+                {active.cuts.length} featured works
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+              {active.cuts.map((cut) => (
+                <div
+                  key={cut.title}
+                  className="mono-card overflow-hidden rounded-2xl border border-[#e5e5e5] bg-white"
+                >
+                  <div className="relative aspect-[4/3] overflow-hidden">
+                    <Image
+                      src={cut.image}
+                      alt={`${cut.title} by ${active.name}`}
+                      fill
+                      sizes="(max-width: 640px) 100vw, 320px"
+                      className="mono-card-photo object-cover object-[50%_28%]"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-2 p-4">
+                    <div>
+                      <p className="text-sm font-semibold text-[#111111]">
+                        {cut.title}
+                      </p>
+                      <p className="text-xs text-[#6e6e6e]">{cut.service}</p>
+                    </div>
+                    <span className="font-mono text-xs font-semibold text-[#111111]">
+                      {cut.price}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       )}
