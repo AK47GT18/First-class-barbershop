@@ -24,7 +24,7 @@ import {
   type AuditEntry,
   type BusinessRules,
 } from "@/lib/admin-data";
-import { SITE_INFO } from "@/lib/barbershop-data";
+import { GALLERY_ITEMS, MASTER_BARBERS, SITE_INFO, type GalleryItem } from "@/lib/barbershop-data";
 import {
   AlertTriangleIcon,
   BarChartIcon,
@@ -54,6 +54,7 @@ type SectionId =
   | "customers"
   | "staff"
   | "services"
+  | "content"
   | "promotions"
   | "finance"
   | "reports"
@@ -102,6 +103,11 @@ const NAV_ITEMS: { id: SectionId; label: string; icon: ReactNode }[] = [
     id: "services",
     label: "Services & Rules",
     icon: <SlidersIcon className="h-4 w-4" />,
+  },
+  {
+    id: "content",
+    label: "Store & Content",
+    icon: <ScissorsIcon className="h-4 w-4" />,
   },
   {
     id: "promotions",
@@ -250,6 +256,59 @@ export function AdminDashboard() {
   const [newStaffRole, setNewStaffRole] = useState<
     "Barber" | "Manager" | "Administrator"
   >("Barber");
+  const [newStaffSpecialty, setNewStaffSpecialty] = useState(
+    "VIP Cuts & Razor Lineups"
+  );
+  const [editingStaff, setEditingStaff] = useState<AdminStaff | null>(null);
+  const [staffScheduleMap, setStaffScheduleMap] = useState<
+    Record<string, { specialty: string; workingDays: string }>
+  >({
+    st1: { specialty: "Signature VIP & Hair Care", workingDays: "Mon – Sat" },
+    st2: { specialty: "Skin Fades & Beard Sculpture", workingDays: "Mon – Sun" },
+    st3: { specialty: "Facial Treatments & Conditioning", workingDays: "Tue – Sun" },
+    st4: { specialty: "Front Desk & QR Cards", workingDays: "Mon – Fri" },
+  });
+
+  // Add / Edit Customer states
+  const [addCustomerDrawerOpen, setAddCustomerDrawerOpen] = useState(false);
+  const [newCustName, setNewCustName] = useState("");
+  const [newCustPhone, setNewCustPhone] = useState("");
+  const [newCustEmail, setNewCustEmail] = useState("");
+  const [newCustCardType, setNewCustCardType] = useState<
+    "Digital QR" | "Physical Card"
+  >("Digital QR");
+  const [newCustRefBarber, setNewCustRefBarber] = useState("");
+  const [editCustName, setEditCustName] = useState("");
+  const [editCustPhone, setEditCustPhone] = useState("");
+  const [editCustRefBarber, setEditCustRefBarber] = useState("");
+
+  // Store Content, Price List & Gallery states
+  const [storeContent, setStoreContent] = useState({
+    shopName: SITE_INFO.name,
+    tagline: SITE_INFO.tagline,
+    address: SITE_INFO.address,
+    city: SITE_INFO.city,
+    phone: SITE_INFO.phone,
+    email: SITE_INFO.email,
+    hoursLabel: "Mon – Sun: 7:00 AM – 8:00 PM",
+    heroMessage:
+      "Experience the difference in Grooming services—make a statement with your cut in a clean, welcoming atmosphere with Free WiFi & Spacious Parking.",
+    aboutMessage:
+      "From crisp VIP cuts and signature fades to soothing facial treatments and gentle kids cuts—every chair at TIMO FIRST CLASS delivers sharp, punctual craft.",
+  });
+  const [galleryItems, setGalleryItems] =
+    useState<GalleryItem[]>(GALLERY_ITEMS);
+  const [newGalleryTitle, setNewGalleryTitle] = useState("");
+  const [newGalleryCategory, setNewGalleryCategory] = useState<
+    GalleryItem["category"]
+  >("VIP & Basic Cuts");
+  const [newGalleryBarber, setNewGalleryBarber] = useState(
+    MASTER_BARBERS[0].name
+  );
+  const [newGalleryImage, setNewGalleryImage] = useState(
+    "/images/timo/vip-twist.webp"
+  );
+  const [newGalleryCaption, setNewGalleryCaption] = useState("");
 
   // Admin Profile state
   const [adminName, setAdminName] = useState("Timo Banda");
@@ -766,8 +825,9 @@ export function AdminDashboard() {
       });
       return;
     }
+    const id = `st-${Date.now()}`;
     const created: AdminStaff = {
-      id: `st-${Date.now()}`,
+      id,
       name: newStaffName.trim(),
       role: newStaffRole,
       active: true,
@@ -777,6 +837,13 @@ export function AdminDashboard() {
       commissionPaid: true,
     };
     setStaff((prev) => [created, ...prev]);
+    setStaffScheduleMap((prev) => ({
+      ...prev,
+      [id]: {
+        specialty: newStaffSpecialty.trim() || "Signature Grooming",
+        workingDays: "Mon – Sat",
+      },
+    }));
     appendAudit("STAFF_CREATED", `${created.name} added as ${created.role}`);
     setNewStaffName("");
     setAddStaffDrawerOpen(false);
@@ -784,6 +851,195 @@ export function AdminDashboard() {
       title: "Staff Account Created",
       description: `${created.name} (${created.role}) can now sign in with a unique referral link and QR code.`,
       tone: "success",
+    });
+  };
+
+  const handleSaveEditedStaff = (e: FormEvent) => {
+    e.preventDefault();
+    if (!editingStaff || !editingStaff.name.trim()) return;
+    setStaff((prev) =>
+      prev.map((s) => (s.id === editingStaff.id ? editingStaff : s))
+    );
+    appendAudit(
+      "STAFF_UPDATED",
+      `Updated ${editingStaff.name} (${editingStaff.role})`
+    );
+    const savedName = editingStaff.name;
+    setEditingStaff(null);
+    setAlertModal({
+      title: "Staff Profile Updated",
+      description: `Changes for ${savedName} are active across bookings and referrals.`,
+      tone: "success",
+    });
+  };
+
+  const openCustomerInspector = (c: AdminCustomer) => {
+    setSelectedCustomer(c);
+    setEditCustName(c.name);
+    setEditCustPhone(c.phone);
+    setEditCustRefBarber(c.referringBarber ?? "");
+  };
+
+  const handleSaveCustomerProfile = (e: FormEvent) => {
+    e.preventDefault();
+    if (!selectedCustomer || !editCustName.trim() || editCustPhone.trim().length < 7) {
+      setAlertModal({
+        title: "Name & Phone Required",
+        description: "Customer full name and phone number are required (REG-01).",
+        tone: "warning",
+      });
+      return;
+    }
+    const updated: AdminCustomer = {
+      ...selectedCustomer,
+      name: editCustName.trim(),
+      phone: editCustPhone.trim(),
+      referringBarber: editCustRefBarber || undefined,
+    };
+    setCustomers((prev) =>
+      prev.map((c) => (c.id === selectedCustomer.id ? updated : c))
+    );
+    setSelectedCustomer(updated);
+    appendAudit(
+      "CUSTOMER_UPDATED",
+      `Updated ${updated.name} (${updated.code}, ref: ${updated.referringBarber ?? "Direct"})`
+    );
+    setAlertModal({
+      title: "Customer Profile Saved",
+      description: `Updated details and referring barber for ${updated.name}.`,
+      tone: "success",
+    });
+  };
+
+  const handleAddCustomer = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newCustName.trim() || newCustPhone.trim().length < 7) {
+      setAlertModal({
+        title: "Name & Phone Required",
+        description: "Enter customer full name and valid Malawian phone (REG-01).",
+        tone: "warning",
+      });
+      return;
+    }
+    const normalizedNew = newCustPhone.replace(/\s+/g, "");
+    const exists = customers.some(
+      (c) => c.phone.replace(/\s+/g, "") === normalizedNew
+    );
+    if (exists) {
+      setAlertModal({
+        title: "Phone Already Registered (REG-05)",
+        description:
+          "Each phone number maps to one customer account and points balance.",
+        tone: "warning",
+      });
+      return;
+    }
+    const code = `FCB-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
+    const created: AdminCustomer = {
+      id: `c-${Date.now()}`,
+      code,
+      name: newCustName.trim(),
+      phone: newCustPhone.trim(),
+      email: newCustEmail.trim() || undefined,
+      points: 0,
+      visits: 0,
+      lastVisit: "Just registered",
+      inactiveDays: 0,
+      cardType: newCustCardType,
+      referringBarber: newCustRefBarber || undefined,
+    };
+    setCustomers((prev) => [created, ...prev]);
+    appendAudit(
+      "CUSTOMER_CREATED",
+      `Added ${created.name} (${created.code}) · ${created.cardType}`
+    );
+    setNewCustName("");
+    setNewCustPhone("");
+    setNewCustEmail("");
+    setNewCustRefBarber("");
+    setAddCustomerDrawerOpen(false);
+    setAlertModal({
+      title: "Customer User Added",
+      description: `${created.name} registered with QR code ${created.code}.`,
+      tone: "success",
+    });
+  };
+
+  const handleUpdateServicePrice = (id: string, nextPrice: number) => {
+    if (nextPrice < 0) return;
+    setServices((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, priceMwk: nextPrice } : s))
+    );
+  };
+
+  const handleSaveStoreContent = (e: FormEvent) => {
+    e.preventDefault();
+    appendAudit(
+      "STORE_CONTENT_UPDATED",
+      `Updated store details, hours (${storeContent.hoursLabel}), and public website messaging`
+    );
+    setAlertModal({
+      title: "Store Content Published (CFG-05)",
+      description:
+        "Store details, tagline, price list, and public messages are synced with the website and portals.",
+      tone: "success",
+    });
+  };
+
+  const handleGalleryPhotoUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setNewGalleryImage(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddGalleryItem = (e: FormEvent) => {
+    e.preventDefault();
+    if (!newGalleryTitle.trim()) {
+      setAlertModal({
+        title: "Gallery Title Required",
+        description: "Provide a style or studio title before publishing.",
+        tone: "warning",
+      });
+      return;
+    }
+    const created: GalleryItem = {
+      id: `g-${Date.now()}`,
+      title: newGalleryTitle.trim(),
+      category: newGalleryCategory,
+      barber: newGalleryBarber,
+      image: newGalleryImage.trim() || "/images/timo/vip-twist.webp",
+      aspect: "square",
+      caption:
+        newGalleryCaption.trim() ||
+        `${newGalleryCategory} showcase at ${storeContent.shopName}.`,
+    };
+    setGalleryItems((prev) => [created, ...prev]);
+    appendAudit("GALLERY_PHOTO_ADDED", `Added "${created.title}" to gallery`);
+    setNewGalleryTitle("");
+    setNewGalleryCaption("");
+    setAlertModal({
+      title: "Gallery Photo Added",
+      description: `"${created.title}" is now visible in the public Gallery.`,
+      tone: "success",
+    });
+  };
+
+  const handleRemoveGalleryItem = (id: string, title: string) => {
+    setConfirmModal({
+      title: "Remove Gallery Photo",
+      description: `Remove "${title}" from the public studio gallery?`,
+      confirmLabel: "Remove Photo",
+      tone: "warning",
+      onConfirm: () => {
+        setGalleryItems((prev) => prev.filter((item) => item.id !== id));
+        appendAudit("GALLERY_PHOTO_REMOVED", `Removed "${title}" from gallery`);
+      },
     });
   };
 
@@ -1725,14 +1981,23 @@ export function AdminDashboard() {
           {/* ================= 3. CUSTOMERS & QR CARDS ================= */}
           {section === "customers" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
-              <div>
-                <h2 className="text-sm font-semibold text-[#111111]">
-                  Registered Customers &amp; Physical QR Cards
-                </h2>
-                <p className="text-xs text-[#6e6e6e]">
-                  Click any customer to open the detail drawer for adjustments or
-                  card replacement.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Registered Users, Customers &amp; QR Cards (MGT-04)
+                  </h2>
+                  <p className="text-xs text-[#6e6e6e]">
+                    Add customer accounts, edit referring barbers, adjust points,
+                    or issue replacement physical cards.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setAddCustomerDrawerOpen(true)}
+                  className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
+                >
+                  + Add Customer / User
+                </button>
               </div>
 
               <div className="overflow-x-auto">
@@ -1765,7 +2030,7 @@ export function AdminDashboard() {
                           <td className="py-3.5">
                             <button
                               type="button"
-                              onClick={() => setSelectedCustomer(c)}
+                              onClick={() => openCustomerInspector(c)}
                               className="flex cursor-pointer items-center gap-2.5 text-left hover:underline"
                             >
                               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
@@ -1804,10 +2069,10 @@ export function AdminDashboard() {
                             <div className="flex flex-wrap gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => setSelectedCustomer(c)}
+                                onClick={() => openCustomerInspector(c)}
                                 className="cursor-pointer rounded-lg bg-[#111111] px-2.5 py-1 text-[11px] font-medium text-white hover:bg-[#262626]"
                               >
-                                Inspect
+                                Manage
                               </button>
                               <button
                                 type="button"
@@ -1836,25 +2101,25 @@ export function AdminDashboard() {
                     Referral Commission
                   </h2>
                   <p className="text-xs text-[#6e6e6e]">
-                    Deactivating staff blocks sign-in while preserving all sales
-                    and commission history.
+                    Add barbers or managers, edit schedules &amp; specialties,
+                    and preserve history on deactivation.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setAddStaffDrawerOpen(true)}
-                  className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white hover:bg-[#262626]"
+                  className="cursor-pointer rounded-xl bg-[#111111] px-4 py-2 text-xs font-medium text-white transition-colors hover:bg-[#d97706]"
                 >
-                  + Add Staff Account
+                  + Add Barber / Staff
                 </button>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[680px] text-left text-xs">
+                <table className="w-full min-w-[740px] text-left text-xs">
                   <thead className="border-b border-[#ececec] text-[#6e6e6e]">
                     <tr>
                       <th className="py-3 font-medium">Staff Member</th>
-                      <th className="py-3 font-medium">Role</th>
+                      <th className="py-3 font-medium">Role &amp; Schedule</th>
                       <th className="py-3 font-medium">Referred</th>
                       <th className="py-3 font-medium">Month Sales</th>
                       <th className="py-3 font-medium">
@@ -1869,17 +2134,32 @@ export function AdminDashboard() {
                       const comm = Math.round(
                         (s.monthSalesMwk * rules.commissionPercent) / 100
                       );
+                      const meta = staffScheduleMap[s.id];
                       return (
                         <tr key={s.id} className="hover:bg-[#fafafa]">
                           <td className="py-3.5 font-medium text-[#111111]">
                             <div className="flex items-center gap-2.5">
-                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
+                              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-[#fbbf24]">
                                 {getInitials(s.name)}
                               </span>
-                              {s.name}
+                              <div>
+                                <p className="font-semibold text-[#111111]">
+                                  {s.name}
+                                </p>
+                                {meta?.specialty && (
+                                  <p className="text-[11px] text-[#6e6e6e]">
+                                    {meta.specialty}
+                                  </p>
+                                )}
+                              </div>
                             </div>
                           </td>
-                          <td className="py-3.5 text-[#525252]">{s.role}</td>
+                          <td className="py-3.5 text-[#525252]">
+                            <p>{s.role}</p>
+                            <p className="font-mono text-[10px] text-[#8c8c8c]">
+                              {meta?.workingDays ?? "Mon – Sat"}
+                            </p>
+                          </td>
                           <td className="py-3.5 font-mono text-[#525252]">
                             {s.referredCustomers}
                           </td>
@@ -1901,7 +2181,14 @@ export function AdminDashboard() {
                             </span>
                           </td>
                           <td className="py-3.5">
-                            <div className="flex gap-1.5">
+                            <div className="flex flex-wrap gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => setEditingStaff(s)}
+                                className="cursor-pointer rounded-lg border border-[#e5e5e5] px-2.5 py-1 text-[11px] font-medium hover:bg-[#f2f2f2]"
+                              >
+                                Manage
+                              </button>
                               <button
                                 type="button"
                                 disabled={s.commissionPaid}
@@ -2054,6 +2341,377 @@ export function AdminDashboard() {
                 >
                   Save Rules Settings
                 </button>
+              </div>
+            </div>
+          )}
+
+          {/* ================= 5B. STORE CONTENT, PRICE LIST & IMAGE GALLERY (CFG-05) ================= */}
+          {section === "content" && (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                {/* Store Identity, Location & Public Website Messaging */}
+                <form
+                  onSubmit={handleSaveStoreContent}
+                  className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6"
+                >
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Store Details &amp; Public Website Messages (CFG-05)
+                    </h2>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Manage shop name, address, hours, hero headline, and about
+                      description shown to visitors.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-name"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Shop Name
+                      </label>
+                      <input
+                        id="cms-name"
+                        type="text"
+                        value={storeContent.shopName}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            shopName: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-tagline"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Shop Tagline
+                      </label>
+                      <input
+                        id="cms-tagline"
+                        type="text"
+                        value={storeContent.tagline}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            tagline: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-phone"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Public Phone / WhatsApp
+                      </label>
+                      <input
+                        id="cms-phone"
+                        type="tel"
+                        value={storeContent.phone}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            phone: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="cms-hours"
+                        className="text-xs font-medium text-[#111111]"
+                      >
+                        Opening Hours
+                      </label>
+                      <input
+                        id="cms-hours"
+                        type="text"
+                        value={storeContent.hoursLabel}
+                        onChange={(e) =>
+                          setStoreContent((p) => ({
+                            ...p,
+                            hoursLabel: e.target.value,
+                          }))
+                        }
+                        className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="cms-address"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Store Address &amp; Map Landmark
+                    </label>
+                    <input
+                      id="cms-address"
+                      type="text"
+                      value={storeContent.address}
+                      onChange={(e) =>
+                        setStoreContent((p) => ({
+                          ...p,
+                          address: e.target.value,
+                        }))
+                      }
+                      className="h-10 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="cms-hero"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      Home Welcome Message
+                    </label>
+                    <textarea
+                      id="cms-hero"
+                      rows={2}
+                      value={storeContent.heroMessage}
+                      onChange={(e) =>
+                        setStoreContent((p) => ({
+                          ...p,
+                          heroMessage: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
+                    />
+                  </div>
+
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="cms-about"
+                      className="text-xs font-medium text-[#111111]"
+                    >
+                      About Page Message
+                    </label>
+                    <textarea
+                      id="cms-about"
+                      rows={2}
+                      value={storeContent.aboutMessage}
+                      onChange={(e) =>
+                        setStoreContent((p) => ({
+                          ...p,
+                          aboutMessage: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-3 text-xs"
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full cursor-pointer rounded-xl bg-[#111111] py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#d97706]"
+                  >
+                    Publish Store Info &amp; Messages
+                  </button>
+                </form>
+
+                {/* Live Price List Editor (MWK) */}
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Store Price List Editor (MWK)
+                    </h2>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Edit prices shown immediately on the Public Website and
+                      Barber Counter.
+                    </p>
+                  </div>
+
+                  <div className="divide-y divide-[#f2f2f2]">
+                    {services.map((s) => (
+                      <div
+                        key={s.id}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                      >
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-[#111111]">
+                            {s.name}
+                          </p>
+                          <p className="text-[11px] text-[#6e6e6e]">
+                            {s.category} · {s.durationMin} min
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[11px] text-[#6e6e6e]">
+                            MWK
+                          </span>
+                          <input
+                            type="number"
+                            aria-label={`Price for ${s.name}`}
+                            value={s.priceMwk}
+                            onChange={(e) =>
+                              handleUpdateServicePrice(
+                                s.id,
+                                Number(e.target.value) || 0
+                              )
+                            }
+                            className="h-8 w-24 rounded-lg border border-[#e5e5e5] bg-[#fafafa] px-2 text-right font-mono font-semibold text-[#111111]"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => toggleService(s.id)}
+                            className={`cursor-pointer rounded-full px-2.5 py-1 text-[10px] font-medium ${
+                              s.active
+                                ? "bg-[#111111] text-white"
+                                : "bg-[#efefef] text-[#6e6e6e]"
+                            }`}
+                          >
+                            {s.active ? "Live" : "Hidden"}
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      appendAudit(
+                        "PRICE_LIST_PUBLISHED",
+                        `Synced ${services.filter((s) => s.active).length} active service prices`
+                      );
+                      setAlertModal({
+                        title: "Price List Synced",
+                        description:
+                          "Updated MWK prices are now active on the Public Website, Customer Booking, and Counter.",
+                        tone: "success",
+                      });
+                    }}
+                    className="w-full cursor-pointer rounded-xl border border-[#111111] bg-white py-2.5 text-xs font-semibold text-[#111111] transition-colors hover:bg-[#111111] hover:text-white"
+                  >
+                    Sync Price List Changes
+                  </button>
+                </div>
+              </div>
+
+              {/* Image Gallery Manager (INF-05 / CFG-05) */}
+              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      Studio &amp; Cut Image Gallery Manager ({galleryItems.length} Photos)
+                    </h2>
+                    <p className="text-xs text-[#6e6e6e]">
+                      Upload cut photos or manage items visible in the public
+                      Gallery &amp; Barber Portfolios.
+                    </p>
+                  </div>
+                </div>
+
+                <form
+                  onSubmit={handleAddGalleryItem}
+                  className="grid grid-cols-1 gap-3 rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 sm:grid-cols-12"
+                >
+                  <div className="sm:col-span-3">
+                    <input
+                      type="text"
+                      value={newGalleryTitle}
+                      onChange={(e) => setNewGalleryTitle(e.target.value)}
+                      placeholder="Photo title (e.g. Executive Fade)"
+                      aria-label="New gallery photo title"
+                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <select
+                      value={newGalleryCategory}
+                      onChange={(e) =>
+                        setNewGalleryCategory(
+                          e.target.value as GalleryItem["category"]
+                        )
+                      }
+                      aria-label="Gallery category"
+                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
+                    >
+                      <option value="VIP & Basic Cuts">VIP &amp; Basic Cuts</option>
+                      <option value="Treatments">Treatments</option>
+                      <option value="The Studio">The Studio</option>
+                    </select>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <select
+                      value={newGalleryBarber}
+                      onChange={(e) => setNewGalleryBarber(e.target.value)}
+                      aria-label="Gallery barber"
+                      className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs"
+                    >
+                      {MASTER_BARBERS.map((b) => (
+                        <option key={b.id} value={b.name}>
+                          {b.name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-3 flex gap-2">
+                    <label className="flex h-9 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-xl border border-[#e5e5e5] bg-white px-3 text-xs font-medium text-[#111111] hover:border-[#111111]">
+                      <CameraIcon className="h-3.5 w-3.5" />
+                      <span>Upload Image</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleGalleryPhotoUpload}
+                        className="sr-only"
+                      />
+                    </label>
+                  </div>
+                  <div className="sm:col-span-2">
+                    <button
+                      type="submit"
+                      className="h-9 w-full cursor-pointer rounded-xl bg-[#111111] text-xs font-semibold text-white hover:bg-[#d97706]"
+                    >
+                      + Add Photo
+                    </button>
+                  </div>
+                </form>
+
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                  {galleryItems.map((item) => (
+                    <div
+                      key={item.id}
+                      className="group overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
+                    >
+                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={item.image}
+                          alt={item.title}
+                          className="h-full w-full object-cover object-[50%_28%]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleRemoveGalleryItem(item.id, item.title)
+                          }
+                          aria-label={`Remove ${item.title}`}
+                          className="absolute top-2 right-2 cursor-pointer rounded-full bg-black/75 p-1.5 text-white opacity-90 transition-opacity hover:bg-[#dc2626]"
+                        >
+                          <CloseIcon className="h-3 w-3" />
+                        </button>
+                      </div>
+                      <div className="p-2.5 text-xs">
+                        <p className="truncate font-semibold text-[#111111]">
+                          {item.title}
+                        </p>
+                        <p className="truncate text-[10px] text-[#6e6e6e]">
+                          {item.category} · {item.barber}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
           )}
@@ -4257,26 +4915,73 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-2xl border border-[#ececec] p-4 text-xs">
-                <div className="flex justify-between">
-                  <span className="text-[#6e6e6e]">Phone</span>
-                  <span className="font-mono text-[#111111]">
-                    {selectedCustomer.phone}
-                  </span>
+              <form
+                onSubmit={handleSaveCustomerProfile}
+                className="space-y-3 rounded-2xl border border-[#ececec] p-4 text-xs"
+              >
+                <p className="font-semibold text-[#111111]">
+                  Edit Customer &amp; Referring Barber (REF-07)
+                </p>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="edit-cust-name"
+                    className="text-[11px] text-[#6e6e6e]"
+                  >
+                    Full Name *
+                  </label>
+                  <input
+                    id="edit-cust-name"
+                    type="text"
+                    required
+                    value={editCustName}
+                    onChange={(e) => setEditCustName(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6e6e6e]">Referring Barber</span>
-                  <span className="font-medium text-[#111111]">
-                    {selectedCustomer.referringBarber ?? "Direct Join"}
-                  </span>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="edit-cust-phone"
+                    className="text-[11px] text-[#6e6e6e]"
+                  >
+                    Phone Number *
+                  </label>
+                  <input
+                    id="edit-cust-phone"
+                    type="tel"
+                    required
+                    value={editCustPhone}
+                    onChange={(e) => setEditCustPhone(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                  />
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-[#6e6e6e]">Last Visit</span>
-                  <span className="text-[#111111]">
-                    {selectedCustomer.lastVisit}
-                  </span>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="edit-cust-ref"
+                    className="text-[11px] text-[#6e6e6e]"
+                  >
+                    Referring Barber (5% Commission)
+                  </label>
+                  <select
+                    id="edit-cust-ref"
+                    value={editCustRefBarber}
+                    onChange={(e) => setEditCustRefBarber(e.target.value)}
+                    className="h-9 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  >
+                    <option value="">Direct Join (No Referral)</option>
+                    {staff.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
+                <button
+                  type="submit"
+                  className="w-full cursor-pointer rounded-xl bg-[#111111] py-2 text-xs font-medium text-white hover:bg-[#d97706]"
+                >
+                  Save Customer Changes
+                </button>
+              </form>
 
               <div className="space-y-2">
                 <p className="text-xs font-semibold text-[#111111]">
@@ -4561,7 +5266,7 @@ export function AdminDashboard() {
         </div>
       )}
 
-      {/* ================= SLIDE-OVER DRAWER: ADD STAFF ================= */}
+      {/* ================= SLIDE-OVER DRAWER: ADD STAFF / BARBER ================= */}
       {addStaffDrawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
           <form
@@ -4571,7 +5276,7 @@ export function AdminDashboard() {
             <div className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
                 <h3 className="text-sm font-semibold text-[#111111]">
-                  Add Staff Account (MGT-01)
+                  Add Barber / Staff Account (MGT-01)
                 </h3>
                 <button
                   type="button"
@@ -4587,11 +5292,12 @@ export function AdminDashboard() {
                   htmlFor="new-staff-name"
                   className="text-xs font-medium text-[#111111]"
                 >
-                  Full Name
+                  Full Name *
                 </label>
                 <input
                   id="new-staff-name"
                   type="text"
+                  required
                   value={newStaffName}
                   onChange={(e) => setNewStaffName(e.target.value)}
                   placeholder="e.g. Dalitso Mwanza"
@@ -4620,13 +5326,287 @@ export function AdminDashboard() {
                   <option value="Administrator">Administrator</option>
                 </select>
               </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-staff-spec"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Craft Specialty (MGT-03)
+                </label>
+                <input
+                  id="new-staff-spec"
+                  type="text"
+                  value={newStaffSpecialty}
+                  onChange={(e) => setNewStaffSpecialty(e.target.value)}
+                  placeholder="e.g. VIP Cuts & Beard Sculpture"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
             </div>
 
             <button
               type="submit"
-              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white"
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white hover:bg-[#d97706]"
             >
               Create Staff Account
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= SLIDE-OVER DRAWER: MANAGE BARBER / STAFF ================= */}
+      {editingStaff && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <form
+            onSubmit={handleSaveEditedStaff}
+            className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl"
+          >
+            <div className="space-y-4">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  Manage {editingStaff.name}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingStaff(null)}
+                  aria-label="Close edit staff drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="ed-staff-name"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Full Name *
+                </label>
+                <input
+                  id="ed-staff-name"
+                  type="text"
+                  required
+                  value={editingStaff.name}
+                  onChange={(e) =>
+                    setEditingStaff((p) =>
+                      p ? { ...p, name: e.target.value } : null
+                    )
+                  }
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="ed-staff-role"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Role (MGT-02)
+                </label>
+                <select
+                  id="ed-staff-role"
+                  value={editingStaff.role}
+                  onChange={(e) =>
+                    setEditingStaff((p) =>
+                      p
+                        ? {
+                            ...p,
+                            role: e.target.value as AdminStaff["role"],
+                          }
+                        : null
+                    )
+                  }
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                >
+                  <option value="Barber">Barber</option>
+                  <option value="Manager">Manager</option>
+                  <option value="Administrator">Administrator</option>
+                </select>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="ed-staff-spec"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Specialty / Description (MGT-03)
+                </label>
+                <input
+                  id="ed-staff-spec"
+                  type="text"
+                  value={staffScheduleMap[editingStaff.id]?.specialty ?? ""}
+                  onChange={(e) =>
+                    setStaffScheduleMap((prev) => ({
+                      ...prev,
+                      [editingStaff.id]: {
+                        specialty: e.target.value,
+                        workingDays:
+                          prev[editingStaff.id]?.workingDays ?? "Mon – Sat",
+                      },
+                    }))
+                  }
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="ed-staff-days"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Working Days &amp; Hours (BKG-12)
+                </label>
+                <input
+                  id="ed-staff-days"
+                  type="text"
+                  value={
+                    staffScheduleMap[editingStaff.id]?.workingDays ??
+                    "Mon – Sat"
+                  }
+                  onChange={(e) =>
+                    setStaffScheduleMap((prev) => ({
+                      ...prev,
+                      [editingStaff.id]: {
+                        specialty:
+                          prev[editingStaff.id]?.specialty ?? "Grooming",
+                        workingDays: e.target.value,
+                      },
+                    }))
+                  }
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white hover:bg-[#d97706]"
+            >
+              Save Staff Changes
+            </button>
+          </form>
+        </div>
+      )}
+
+      {/* ================= SLIDE-OVER DRAWER: ADD CUSTOMER / USER ================= */}
+      {addCustomerDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-xs">
+          <form
+            onSubmit={handleAddCustomer}
+            className="flex h-full w-full max-w-md flex-col justify-between bg-white p-6 shadow-2xl"
+          >
+            <div className="space-y-4 overflow-y-auto">
+              <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
+                <h3 className="text-sm font-semibold text-[#111111]">
+                  Add Customer / User (REG-01 / MGT-05)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setAddCustomerDrawerOpen(false)}
+                  aria-label="Close add customer drawer"
+                  className="cursor-pointer rounded-xl border border-[#e5e5e5] p-2 text-[#525252]"
+                >
+                  <CloseIcon className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-cust-name"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Full Name *
+                </label>
+                <input
+                  id="new-cust-name"
+                  type="text"
+                  required
+                  value={newCustName}
+                  onChange={(e) => setNewCustName(e.target.value)}
+                  placeholder="e.g. Chisomo Banda"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-cust-phone"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Malawian Phone Number *
+                </label>
+                <input
+                  id="new-cust-phone"
+                  type="tel"
+                  required
+                  value={newCustPhone}
+                  onChange={(e) => setNewCustPhone(e.target.value)}
+                  placeholder="+265 999 000 000"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 font-mono text-xs"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <label
+                  htmlFor="new-cust-email"
+                  className="text-xs font-medium text-[#111111]"
+                >
+                  Email (Optional)
+                </label>
+                <input
+                  id="new-cust-email"
+                  type="email"
+                  value={newCustEmail}
+                  onChange={(e) => setNewCustEmail(e.target.value)}
+                  placeholder="client@example.com (optional)"
+                  className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="new-cust-card"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    Card Type
+                  </label>
+                  <select
+                    id="new-cust-card"
+                    value={newCustCardType}
+                    onChange={(e) =>
+                      setNewCustCardType(
+                        e.target.value as "Digital QR" | "Physical Card"
+                      )
+                    }
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  >
+                    <option value="Digital QR">Digital QR</option>
+                    <option value="Physical Card">Physical Card</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="new-cust-ref"
+                    className="text-xs font-medium text-[#111111]"
+                  >
+                    Referring Barber
+                  </label>
+                  <select
+                    id="new-cust-ref"
+                    value={newCustRefBarber}
+                    onChange={(e) => setNewCustRefBarber(e.target.value)}
+                    className="h-11 w-full rounded-xl border border-[#e5e5e5] bg-[#fafafa] px-3 text-xs"
+                  >
+                    <option value="">Direct Join</option>
+                    {staff.map((s) => (
+                      <option key={s.id} value={s.name}>
+                        {s.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              className="w-full cursor-pointer rounded-xl bg-[#111111] py-3 text-xs font-semibold text-white hover:bg-[#d97706]"
+            >
+              Add User &amp; Generate QR
             </button>
           </form>
         </div>
