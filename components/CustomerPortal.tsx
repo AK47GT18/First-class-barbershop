@@ -2229,11 +2229,11 @@ export function CustomerPortal() {
                                 {cut.service}
                               </p>
                               <p className="text-[11px] text-[#6e6e6e]">
-                                {cut.date} · {cut.barber}
+                                {cut.dateLabel} · {cut.barber}
                               </p>
                             </div>
                             <span className="font-mono text-xs font-semibold text-[#111111]">
-                              MWK {cut.amountMwk.toLocaleString()}
+                              MWK {cut.priceMwk.toLocaleString()}
                             </span>
                           </div>
                         ))}
