@@ -312,6 +312,10 @@ export function AdminDashboard() {
   );
   const ADMIN_PAGE_SIZE = 5;
   const [bookingsPage, setBookingsPage] = useState(1);
+  const [bookingsViewMode, setBookingsViewMode] = useState<"list" | "calendar">(
+    "calendar"
+  );
+  const [selectedCalendarDay, setSelectedCalendarDay] = useState<number>(22);
   const [customersPage, setCustomersPage] = useState(1);
   const [staffPage, setStaffPage] = useState(1);
   const [auditPage, setAuditPage] = useState(1);
@@ -2268,33 +2272,248 @@ export function AdminDashboard() {
           {section === "bookings" && (
             <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap gap-2">
-                  {[
-                    "All",
-                    "Confirmed",
-                    "Pending (15m)",
-                    "Completed",
-                    "Cancelled",
-                  ].map((st) => (
+                <div className="flex flex-wrap items-center gap-2">
+                  <div
+                    role="tablist"
+                    aria-label="Bookings view mode"
+                    className="inline-flex rounded-xl border border-[#e5e5e5] bg-[#fafafa] p-1"
+                  >
                     <button
-                      key={st}
                       type="button"
-                      onClick={() => setBookingFilter(st)}
-                      className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium ${
-                        bookingFilter === st
+                      role="tab"
+                      aria-selected={bookingsViewMode === "list"}
+                      onClick={() => setBookingsViewMode("list")}
+                      className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                        bookingsViewMode === "calendar"
                           ? "bg-[#111111] text-white"
-                          : "bg-[#f2f2f2] text-[#525252]"
+                          : "text-[#525252] hover:text-[#111111]"
                       }`}
                     >
-                      {st}
+                      Calendar Table
                     </button>
-                  ))}
+                    <button
+                      type="button"
+                      role="tab"
+                      aria-selected={bookingsViewMode === "list"}
+                      onClick={() => setBookingsViewMode("list")}
+                      className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
+                        bookingsViewMode === "list"
+                          ? "bg-[#111111] text-white"
+                          : "text-[#525252] hover:text-[#111111]"
+                      }`}
+                    >
+                      Bookings List
+                    </button>
+                  </div>
+
+                  {bookingsViewMode === "list" &&
+                    [
+                      "All",
+                      "Confirmed",
+                      "Pending (15m)",
+                      "Completed",
+                      "Cancelled",
+                    ].map((st) => (
+                      <button
+                        key={st}
+                        type="button"
+                        onClick={() => setBookingFilter(st)}
+                        className={`cursor-pointer rounded-full px-3.5 py-1.5 text-xs font-medium ${
+                          bookingFilter === st
+                            ? "bg-[#111111] text-white"
+                            : "bg-[#f2f2f2] text-[#525252]"
+                        }`}
+                      >
+                        {st}
+                      </button>
+                    ))}
                 </div>
                 <p className="text-xs text-[#6e6e6e]">
                   Online checkout verified · Free cancel up to{" "}
                   {rules.freeCancelHours}h before slot
                 </p>
               </div>
+
+              {bookingsViewMode === "calendar" ? (() => {
+                const calendarRecords: Record<
+                  number,
+                  { customer: string; service: string; time: string; barber: string }[]
+                > = {
+                  18: [
+                    { customer: "Chisomo Banda", service: "Cut and Wash", time: "14:30", barber: "Kondwani Phiri" },
+                    { customer: "Thabo Mwale", service: "VIP Cut", time: "16:00", barber: "Timo Banda" },
+                  ],
+                  19: [
+                    { customer: "Dalitso Phiri", service: "Basic Cut", time: "10:00", barber: "Yamikani Chirwa" },
+                    { customer: "Lumbani Gondwe", service: "Facial Treatment", time: "12:00", barber: "Timo Banda" },
+                    { customer: "Mphatso Kamanga", service: "VIP Cut", time: "15:30", barber: "Kondwani Phiri" },
+                  ],
+                  20: [
+                    { customer: "Yamikani Chirwa", service: "Hair Conditioning", time: "09:30", barber: "Timo Banda" },
+                  ],
+                  21: [
+                    { customer: "Chisomo Banda", service: "VIP Cut", time: "09:15", barber: "Timo Banda" },
+                    { customer: "Pemphero Nkhoma", service: "Basic Cut", time: "11:00", barber: "Kondwani Phiri" },
+                    { customer: "Takondwa Zimba", service: "Kids Cut", time: "13:30", barber: "Yamikani Chirwa" },
+                    { customer: "Kondwani Mwanza", service: "Cut and Wash", time: "16:45", barber: "Timo Banda" },
+                  ],
+                  22: bookings.map((b) => ({
+                    customer: b.customer,
+                    service: b.service,
+                    time: b.slot,
+                    barber: b.barber,
+                  })),
+                  23: [
+                    { customer: "Wongani Kanyenda", service: "VIP Cut", time: "10:30", barber: "Timo Banda" },
+                    { customer: "Chimwemwe Chunda", service: "Facial Treatment", time: "14:00", barber: "Yamikani Chirwa" },
+                  ],
+                };
+
+                const selectedDayEntries =
+                  calendarRecords[selectedCalendarDay] ?? [];
+
+                return (
+                  <div className="space-y-5">
+                    {/* Full-Width Calendar Table */}
+                    <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 sm:p-5">
+                      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-semibold text-[#111111]">
+                            December 2026 — Full Bookings Calendar Table
+                          </h3>
+                          <p className="text-[11px] text-[#6e6e6e]">
+                            Number of clients assisted per day. Click any date
+                            cell to inspect customers and services.
+                          </p>
+                        </div>
+                        <span className="rounded-full bg-[#fff7ed] px-3 py-1 font-mono text-[11px] font-semibold text-[#c7740a]">
+                          Selected: Dec {selectedCalendarDay}, 2026
+                        </span>
+                      </div>
+
+                      <div className="overflow-x-auto">
+                        <div className="min-w-[540px]">
+                          <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-semibold text-[#8c8c8c] uppercase">
+                            <span>Mon</span>
+                            <span>Tue</span>
+                            <span>Wed</span>
+                            <span>Thu</span>
+                            <span>Fri</span>
+                            <span>Sat</span>
+                            <span>Sun</span>
+                          </div>
+                          <div className="mt-2 grid grid-cols-7 gap-2">
+                            {/* Dec 1, 2026 is a Tuesday -> 1 leading spacer */}
+                            <div />
+                            {Array.from({ length: 31 }, (_, i) => i + 1).map(
+                              (day) => {
+                                const dayList = calendarRecords[day] ?? [];
+                                const count = dayList.length;
+                                const isSelected = selectedCalendarDay === day;
+                                return (
+                                  <button
+                                    key={day}
+                                    type="button"
+                                    onClick={() => setSelectedCalendarDay(day)}
+                                    className={`flex min-h-[76px] cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition-all ${
+                                      isSelected
+                                        ? "border-[#111111] bg-[#111111] text-white shadow-sm"
+                                        : count > 0
+                                          ? "border-[#e5e5e5] bg-white text-[#111111] hover:border-[#111111]"
+                                          : "border-[#ececec]/70 bg-white/60 text-[#8c8c8c] hover:border-[#d4d4d4]"
+                                    }`}
+                                  >
+                                    <div className="flex w-full items-center justify-between gap-1">
+                                      <span className="font-mono text-xs font-semibold">
+                                        {day}
+                                      </span>
+                                      {count > 0 && (
+                                        <span
+                                          className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
+                                            isSelected
+                                              ? "bg-[#e58e1a] text-white"
+                                              : "bg-[#fff7ed] text-[#c7740a]"
+                                          }`}
+                                        >
+                                          {count} client{count === 1 ? "" : "s"}
+                                        </span>
+                                      )}
+                                    </div>
+                                    {count > 0 ? (
+                                      <p
+                                        className={`truncate text-[10px] ${
+                                          isSelected
+                                            ? "text-white/80"
+                                            : "text-[#6e6e6e]"
+                                        }`}
+                                      >
+                                        {dayList[0].customer}
+                                        {count > 1 ? ` +${count - 1}` : ""}
+                                      </p>
+                                    ) : (
+                                      <span className="text-[10px] opacity-40">
+                                        —
+                                      </span>
+                                    )}
+                                  </button>
+                                );
+                              }
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Selected Day Breakdown: Customers & Services */}
+                    <div className="space-y-3 rounded-2xl border border-[#ececec] bg-white p-5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f0] pb-3">
+                        <div>
+                          <p className="font-mono text-[10px] font-semibold text-[#d97706] uppercase">
+                            December {selectedCalendarDay}, 2026
+                          </p>
+                          <h4 className="text-sm font-semibold text-[#111111]">
+                            Customers &amp; Services Assisted ({selectedDayEntries.length})
+                          </h4>
+                        </div>
+                      </div>
+
+                      {selectedDayEntries.length === 0 ? (
+                        <p className="py-6 text-center text-xs text-[#6e6e6e]">
+                          No recorded client visits on December{" "}
+                          {selectedCalendarDay}.
+                        </p>
+                      ) : (
+                        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+                          {selectedDayEntries.map((entry, idx) => (
+                            <div
+                              key={`${entry.customer}-${idx}`}
+                              className="flex items-center justify-between gap-3 rounded-xl border border-[#ececec] bg-[#fafafa] p-3 text-xs"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#111111] font-mono text-[10px] text-white">
+                                  {getInitials(entry.customer)}
+                                </span>
+                                <div className="min-w-0">
+                                  <p className="truncate font-semibold text-[#111111]">
+                                    {entry.customer}
+                                  </p>
+                                  <p className="truncate text-[11px] text-[#525252]">
+                                    {entry.service} · {entry.barber}
+                                  </p>
+                                </div>
+                              </div>
+                              <span className="shrink-0 font-mono text-[10px] font-medium text-[#6e6e6e]">
+                                {entry.time}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })() : (
+                <>
 
               {/* Mobile Card List (Bookings) */}
               <div className="space-y-3 md:hidden">
@@ -2449,6 +2668,8 @@ export function AdminDashboard() {
                 pageSize={ADMIN_PAGE_SIZE}
                 onPageChange={setBookingsPage}
               />
+                </>
+              )}
             </div>
           )}
 

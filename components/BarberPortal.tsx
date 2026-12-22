@@ -32,7 +32,6 @@ const CUT_RETENTION_DAYS = 30;
 type BarberTab =
   | "counter"
   | "stats"
-  | "portfolio"
   | "walkin"
   | "schedule"
   | "commission";
@@ -312,7 +311,6 @@ export function BarberPortal() {
       const valid: BarberTab[] = [
         "counter",
         "stats",
-        "portfolio",
         "walkin",
         "schedule",
         "commission",
@@ -583,7 +581,6 @@ export function BarberPortal() {
             {[
               { id: "counter" as BarberTab, label: "Counter" },
               { id: "stats" as BarberTab, label: "Statistics" },
-              { id: "portfolio" as BarberTab, label: "Portfolio" },
               { id: "walkin" as BarberTab, label: "Walk-In" },
               { id: "schedule" as BarberTab, label: "Chairs" },
               { id: "commission" as BarberTab, label: "My 5%" },
@@ -618,17 +615,10 @@ export function BarberPortal() {
             </Link>
             <Link
               href="/"
-              className="rounded-full border border-[#e5e5e5] bg-white px-3.5 py-1.5 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+              className="rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white hover:bg-[#262626]"
             >
               Website
             </Link>
-            <button
-              type="button"
-              onClick={handleLogout}
-              className="cursor-pointer rounded-full bg-[#111111] px-3.5 py-1.5 text-[11px] font-medium text-white transition-colors hover:bg-red-600"
-            >
-              Log Out
-            </button>
           </div>
         </div>
       </header>
@@ -1653,57 +1643,6 @@ export function BarberPortal() {
               </div>
             </div>
           )}
-          {/* ================= TAB 6: DEDICATED PORTFOLIO (WITH CUSTOMER NAMES) ================= */}
-          {tab === "portfolio" && (
-            <div className="space-y-5">
-              <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h1 className="text-base font-semibold text-[#111111]">
-                      Barber Portfolio — Cuts &amp; Serviced Clients ({signedBarber.name})
-                    </h1>
-                    <p className="text-xs text-[#6e6e6e]">
-                      Each cut image is paired with the service performed and
-                      the client served.
-                    </p>
-                  </div>
-                  <span className="rounded-full bg-[#fffbeb] px-3 py-1 font-mono text-[11px] font-semibold text-[#b45309]">
-                    {signedBarber.cuts.length} Signature Cuts
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                  {signedBarber.cuts.map((cut) => (
-                    <div
-                      key={cut.title}
-                      className="overflow-hidden rounded-2xl border border-[#e5e5e5] bg-[#fafafa]"
-                    >
-                      <div className="relative aspect-[4/3] w-full overflow-hidden bg-[#f2f2f2]">
-                        <Image
-                          src={cut.image}
-                          alt={`${cut.title} for ${cut.clientName ?? "Client"}`}
-                          fill
-                          sizes="260px"
-                          className="object-cover object-[50%_28%]"
-                        />
-                      </div>
-                      <div className="space-y-1 p-3.5 text-xs">
-                        <p className="truncate font-semibold text-[#111111]">
-                          {cut.title}
-                        </p>
-                        <p className="truncate font-medium text-[#d97706]">
-                          Client: {cut.clientName ?? "Walk-In Guest"}
-                        </p>
-                        <p className="font-mono text-[11px] text-[#6e6e6e]">
-                          {cut.service} · {cut.price}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
         </main>
       </div>
 
@@ -1713,54 +1652,71 @@ export function BarberPortal() {
         className="fixed right-0 bottom-0 left-0 z-40 border-t border-[#e5e5e5] bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
       >
         <div className="mx-auto grid max-w-md grid-cols-5 items-center py-2 text-center">
-          {[
-            {
-              id: "counter" as BarberTab,
-              label: "Counter",
-              icon: <ScanIcon className="h-5 w-5" />,
-            },
-            {
-              id: "stats" as BarberTab,
-              label: "Stats",
-              icon: <BarChartIcon className="h-5 w-5" />,
-            },
-            {
-              id: "portfolio" as BarberTab,
-              label: "Portfolio",
-              icon: <ScissorsIcon className="h-5 w-5" />,
-            },
-            {
-              id: "walkin" as BarberTab,
-              label: "Walk-In",
-              icon: <UserPlusIcon className="h-5 w-5" />,
-            },
-            {
-              id: "schedule" as BarberTab,
-              label: "Chairs",
-              icon: <CalendarIcon className="h-5 w-5" />,
-            },
-          ].map((item) => {
-            const active = tab === item.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setTab(item.id)}
-                className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
-                  active ? "text-[#111111]" : "text-[#8c8c8c]"
-                }`}
-              >
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-full transition-colors ${
-                    active ? "bg-[#111111] text-white" : ""
-                  }`}
-                >
-                  {item.icon}
-                </span>
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+          <button
+            type="button"
+            onClick={() => setTab("stats")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "stats" ? "text-[#111111]" : "text-[#6e6e6e]"
+            }`}
+          >
+            <BarChartIcon className="h-5 w-5" />
+            <span className="whitespace-nowrap">Stats</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("walkin")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "walkin" ? "text-[#111111]" : "text-[#6e6e6e]"
+            }`}
+          >
+            <UserPlusIcon className="h-5 w-5" />
+            <span className="whitespace-nowrap">Walk-In</span>
+          </button>
+
+          <div className="flex flex-col items-center justify-center">
+            <button
+              type="button"
+              onClick={() => setTab("counter")}
+              aria-label="Scan Customer QR"
+              className={`-mt-6 flex h-13 w-13 cursor-pointer items-center justify-center rounded-full shadow-lg ring-4 ring-white transition-transform active:scale-95 ${
+                tab === "counter"
+                  ? "bg-[#e58e1a] text-white"
+                  : "bg-[#111111] text-white"
+              }`}
+            >
+              <ScanIcon className="h-5 w-5" />
+            </button>
+            <span
+              className={`mt-1 text-[10px] font-medium whitespace-nowrap ${
+                tab === "counter" ? "text-[#111111]" : "text-[#6e6e6e]"
+              }`}
+            >
+              Scan
+            </span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTab("schedule")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "schedule" ? "text-[#111111]" : "text-[#6e6e6e]"
+            }`}
+          >
+            <CalendarIcon className="h-5 w-5" />
+            <span className="whitespace-nowrap">Chairs</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setTab("commission")}
+            className={`flex cursor-pointer flex-col items-center gap-1 py-1 text-[10px] font-medium ${
+              tab === "commission" ? "text-[#111111]" : "text-[#6e6e6e]"
+            }`}
+          >
+            <WalletIcon className="h-5 w-5" />
+            <span className="whitespace-nowrap">My 5%</span>
+          </button>
         </div>
       </nav>
 
