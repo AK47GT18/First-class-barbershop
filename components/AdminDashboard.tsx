@@ -2281,8 +2281,8 @@ export function AdminDashboard() {
                     <button
                       type="button"
                       role="tab"
-                      aria-selected={bookingsViewMode === "list"}
-                      onClick={() => setBookingsViewMode("list")}
+                      aria-selected={bookingsViewMode === "calendar"}
+                      onClick={() => setBookingsViewMode("calendar")}
                       className={`cursor-pointer rounded-lg px-3 py-1 text-xs font-medium transition-colors ${
                         bookingsViewMode === "calendar"
                           ? "bg-[#111111] text-white"
