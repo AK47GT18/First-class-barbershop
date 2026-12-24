@@ -3501,7 +3501,7 @@ export function AdminDashboard() {
                 <div
                   role="tablist"
                   aria-label="Store content sections"
-                  className="flex flex-wrap gap-1.5 rounded-full bg-[#f2f2f2] p-1"
+                  className="flex flex-wrap gap-1.5 rounded-2xl bg-[#f2f2f2] p-1.5"
                 >
                   {[
                     { id: "store" as const, label: "Store & Messages" },
@@ -4483,11 +4483,11 @@ export function AdminDashboard() {
                   </div>
                 </div>
 
-                {/* Horizontal Switch Tabs for Each Report Type */}
+                {/* Wrapped Switch Tabs for Each Report Type (No Horizontal Clipping on Mobile) */}
                 <div
                   role="tablist"
                   aria-label="Report types"
-                  className="flex gap-1.5 overflow-x-auto border-b border-[#ececec] pb-3"
+                  className="flex flex-wrap gap-1.5 border-b border-[#ececec] pb-3"
                 >
                   {[
                     {

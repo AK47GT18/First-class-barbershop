@@ -744,7 +744,7 @@ export function BarberPortal() {
                         onClick={() => {
                           if (!saleReceipt) setCounterStep(st.num);
                         }}
-                        className={`flex cursor-pointer items-center gap-2 rounded-2xl border px-3 py-2.5 text-left transition-all disabled:cursor-not-allowed disabled:opacity-45 ${
+                        className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border px-2 py-2.5 text-center transition-all disabled:cursor-not-allowed disabled:opacity-45 sm:flex-row sm:justify-start sm:gap-2 sm:px-3 sm:text-left ${
                           current
                             ? "border-[#111111] bg-[#111111] text-white"
                             : done
@@ -763,7 +763,7 @@ export function BarberPortal() {
                         >
                           {done ? "✓" : st.num}
                         </span>
-                        <span className="truncate text-xs font-semibold">
+                        <span className="text-[11px] leading-tight font-semibold sm:text-xs">
                           {st.label}
                         </span>
                       </button>
@@ -1593,17 +1593,15 @@ export function BarberPortal() {
                         30-Day Chair Cut History ({signedBarber.name})
                       </h2>
                       <p className="text-[11px] text-[#6e6e6e]">
-                        Cuts older than 30 days disappear automatically (
-                        {expiredBarberCutCount} archived &gt;30d).
+                        Cuts older than 30 days disappear automatically.
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setCutHistoryDrawerOpen(true)}
-                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e5e5e5] px-3 py-1 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#e5e5e5] px-3.5 py-1.5 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
                     >
-                      <ClockIcon className="h-3.5 w-3.5" />
-                      <span>History Drawer ({activeBarberCutHistory.length})</span>
+                      <span>See All ({activeBarberCutHistory.length})</span>
                     </button>
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1674,7 +1672,7 @@ export function BarberPortal() {
             <span className="whitespace-nowrap">Walk-In</span>
           </button>
 
-          <div className="flex flex-col items-center justify-center">
+          <div className="flex justify-center">
             <button
               type="button"
               onClick={() => setTab("counter")}
@@ -1687,13 +1685,6 @@ export function BarberPortal() {
             >
               <ScanIcon className="h-5 w-5" />
             </button>
-            <span
-              className={`mt-1 text-[10px] font-medium whitespace-nowrap ${
-                tab === "counter" ? "text-[#111111]" : "text-[#6e6e6e]"
-              }`}
-            >
-              Scan
-            </span>
           </div>
 
           <button
@@ -1731,8 +1722,7 @@ export function BarberPortal() {
                     30-Day Chair Cut History
                   </h3>
                   <p className="text-xs text-[#6e6e6e]">
-                    Showing cuts from the last 30 days · {expiredBarberCutCount}{" "}
-                    expired (&gt;30d) hidden
+                    Showing {activeBarberCutHistory.length} recent cuts from the last 30 days.
                   </p>
                 </div>
                 <button

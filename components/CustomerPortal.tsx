@@ -1235,15 +1235,9 @@ export function CustomerPortal() {
               <div className="rounded-3xl border border-[#e5e5e5] bg-white p-5 md:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="text-sm font-semibold text-[#111111]">
-                        My Cut History (30-Day Window)
-                      </h2>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#f5f5f5] px-2.5 py-0.5 font-mono text-[10px] text-[#525252]">
-                        <ClockIcon className="h-3 w-3" />
-                        {expiredCutHistoryCount} older &gt;30d cleared
-                      </span>
-                    </div>
+                    <h2 className="text-sm font-semibold text-[#111111]">
+                      My Cut History (30-Day Window)
+                    </h2>
                     <p className="mt-0.5 text-[11px] text-[#6e6e6e]">
                       Past style records remain visible for 30 days, then
                       automatically disappear.
@@ -1252,9 +1246,9 @@ export function CustomerPortal() {
                   <button
                     type="button"
                     onClick={() => setCutHistoryDrawerOpen(true)}
-                    className="cursor-pointer rounded-full border border-[#e5e5e5] px-3 py-1.5 text-xs font-medium text-[#111111] hover:border-[#111111]"
+                    className="cursor-pointer rounded-full border border-[#e5e5e5] px-3.5 py-1.5 text-xs font-medium text-[#111111] hover:border-[#111111]"
                   >
-                    Open Drawer ({activeCutHistory.length})
+                    See All ({activeCutHistory.length})
                   </button>
                 </div>
 
@@ -1360,21 +1354,27 @@ export function CustomerPortal() {
           {/* ================= TAB 2: POINTS, REWARDS & INVITE ================= */}
           {tab === "points" && (
             <div className="space-y-5">
-              {/* Redeem Points & Rewards Catalog (LOY-04 / LOY-05) */}
+              {/* Separate Points Balance Summary (Not placed inside Rewards heading) */}
+              <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e5e5e5] bg-[#111111] p-6 text-white">
+                <div>
+                  <p className="font-mono text-[11px] font-medium tracking-wider text-white/60 uppercase">
+                    Your Points Balance
+                  </p>
+                  <p className="mt-1 font-mono text-3xl font-semibold tracking-tight text-[#fbbf24]">
+                    {points} <span className="text-sm font-normal text-white/70">pts</span>
+                  </p>
+                </div>
+                <p className="max-w-xs text-xs leading-relaxed text-white/75">
+                  Earn 1 point per MWK 1,000 spent, +5 pts for feedback, and +5 pts per registered friend invite.
+                </p>
+              </div>
+
+              {/* Rewards & Vouchers Catalog (Single Heading) */}
               <div className="rounded-3xl border border-[#e5e5e5] bg-white p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f0] pb-4">
-                  <div>
-                    <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
-                      Redeem Points (LOY-05)
-                    </p>
-                    <h2 className="mt-0.5 text-base font-semibold text-[#111111]">
-                      Available Rewards &amp; Vouchers
-                    </h2>
-                  </div>
-                  <div className="flex items-center gap-2 rounded-full bg-[#111111] px-4 py-1.5 text-xs font-semibold text-white">
-                    <span>Balance:</span>
-                    <span className="font-mono text-[#fbbf24]">{points} pts</span>
-                  </div>
+                <div className="border-b border-[#f0f0f0] pb-4">
+                  <h2 className="text-base font-semibold text-[#111111]">
+                    Available Rewards &amp; Vouchers
+                  </h2>
                 </div>
 
                 <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -1605,13 +1605,10 @@ export function CustomerPortal() {
                 {/* Cart-Style Header with Primary Create Booking CTA */}
                 <div className="flex flex-wrap items-center justify-between gap-4 rounded-3xl border border-[#e5e5e5] bg-white p-5 sm:p-6">
                   <div>
-                    <p className="font-mono text-[10px] font-semibold tracking-wider text-[#d97706] uppercase">
-                      TIMO First Class Chairs
-                    </p>
-                    <h2 className="mt-0.5 text-lg font-semibold text-[#111111]">
+                    <h2 className="text-lg font-semibold text-[#111111]">
                       My Bookings ({bookings.length})
                     </h2>
-                    <p className="text-xs text-[#6e6e6e]">
+                    <p className="mt-0.5 text-xs text-[#6e6e6e]">
                       {activeBookings.length} active · {pastBookings.length} past ·
                       15-min slot hold · Free cancel up to 3 hrs before
                     </p>
@@ -2262,9 +2259,6 @@ export function CustomerPortal() {
                         ←
                       </button>
                       <div>
-                        <p className="font-mono text-[10px] font-semibold text-[#d97706] uppercase">
-                          Account Settings
-                        </p>
                         <h2 className="text-base font-semibold text-[#111111]">
                           {profileSubPage === "profile"
                             ? "Edit Profile"
@@ -2892,9 +2886,6 @@ export function CustomerPortal() {
             <form onSubmit={handleOnlineBook} className="space-y-4">
               <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
                 <div>
-                  <p className="font-mono text-[10px] font-semibold text-[#d97706] uppercase">
-                    TIMO First Class Studio
-                  </p>
                   <h3 className="text-base font-semibold text-[#111111]">
                     Create a Booking
                   </h3>
@@ -3076,11 +3067,10 @@ export function CustomerPortal() {
               <div className="flex items-center justify-between border-b border-[#ececec] pb-4">
                 <div>
                   <h3 className="text-sm font-semibold text-[#111111]">
-                    30-Day Cut History Drawer
+                    30-Day Cut History
                   </h3>
                   <p className="text-xs text-[#6e6e6e]">
-                    {activeCutHistory.length} active cuts ·{" "}
-                    {expiredCutHistoryCount} older cuts (&gt;30d) removed
+                    Showing {activeCutHistory.length} recent cuts from the last 30 days.
                   </p>
                 </div>
                 <button
