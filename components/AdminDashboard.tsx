@@ -536,7 +536,18 @@ export function AdminDashboard() {
 
   const totalMonthSales = staff.reduce((acc, s) => acc + s.monthSalesMwk, 0);
   const totalExpenses = expenses.reduce((acc, e) => acc + e.amountMwk, 0);
-  const netMonthResult = totalMonthSales - totalExpenses;
+  const totalCommissionCost = staff.reduce(
+    (acc, s) =>
+      acc + Math.round((s.monthSalesMwk * rules.commissionPercent) / 100),
+    0
+  );
+  const totalOutflow = totalExpenses + totalCommissionCost;
+  const netMonthResult = totalMonthSales - totalOutflow;
+  const isOperatingInProfit = netMonthResult >= 0;
+  const profitMarginPct =
+    totalMonthSales > 0
+      ? Math.round((netMonthResult / totalMonthSales) * 1000) / 10
+      : 0;
   const totalVisits = services.reduce((acc, s) => acc + s.soldCount, 0);
   const totalGatewayFees = bookings.reduce(
     (acc, b) => acc + b.gatewayFeeMwk,
@@ -1947,6 +1958,118 @@ export function AdminDashboard() {
                 ))}
               </div>
 
+              {/* Row 1B: Income vs Expenses & Net Profit / Loss Indicator */}
+              {(() => {
+                const maxBar = Math.max(1, totalMonthSales, totalOutflow);
+                const incomeBarPct = Math.round((totalMonthSales / maxBar) * 100);
+                const expenseBarPct = Math.round((totalOutflow / maxBar) * 100);
+                return (
+                  <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#f0f0f0] pb-4">
+                      <div>
+                        <h2 className="text-sm font-semibold text-[#111111]">
+                          Income, Expenses &amp; Profit / Loss Position
+                        </h2>
+                        <p className="text-xs text-[#6e6e6e]">
+                          Live monthly performance comparing service revenue
+                          against shop expenses and {rules.commissionPercent}%
+                          staff commission.
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span
+                          className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 font-mono text-[11px] font-semibold ${
+                            isOperatingInProfit
+                              ? "bg-[#ecfdf5] text-[#047857]"
+                              : "bg-[#fef2f2] text-[#dc2626]"
+                          }`}
+                        >
+                          <span
+                            className={`h-2 w-2 rounded-full ${
+                              isOperatingInProfit ? "bg-[#10b981]" : "bg-[#ef4444]"
+                            }`}
+                          />
+                          {isOperatingInProfit
+                            ? `PROFIT (+${profitMarginPct}% margin)`
+                            : `LOSS (${profitMarginPct}% deficit)`}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setSection("finance")}
+                          className="cursor-pointer rounded-lg border border-[#e5e5e5] px-3 py-1.5 text-[11px] font-medium text-[#111111] hover:border-[#111111]"
+                        >
+                          Record Expense
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="mt-4 grid grid-cols-1 gap-4 md:grid-cols-3">
+                      <div className="rounded-xl bg-[#fafafa] p-4">
+                        <p className="text-[11px] font-medium text-[#6e6e6e]">
+                          Gross Income (Service Sales)
+                        </p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-[#111111]">
+                          {formatMwk(totalMonthSales)}
+                        </p>
+                        <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#e5e5e5]">
+                          <div
+                            style={{ width: `${incomeBarPct}%` }}
+                            className="h-full rounded-full bg-[#111111] transition-all duration-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl bg-[#fafafa] p-4">
+                        <p className="text-[11px] font-medium text-[#6e6e6e]">
+                          Total Expenses + Staff Commission
+                        </p>
+                        <p className="mt-1 font-mono text-xl font-semibold text-[#111111]">
+                          {formatMwk(totalOutflow)}
+                        </p>
+                        <p className="mt-0.5 font-mono text-[10px] text-[#6e6e6e]">
+                          Shop: {formatMwk(totalExpenses)} · Comm:{" "}
+                          {formatMwk(totalCommissionCost)}
+                        </p>
+                        <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-[#e5e5e5]">
+                          <div
+                            style={{ width: `${expenseBarPct}%` }}
+                            className="h-full rounded-full bg-[#e58e1a] transition-all duration-500"
+                          />
+                        </div>
+                      </div>
+
+                      <div
+                        className={`rounded-xl p-4 ${
+                          isOperatingInProfit ? "bg-[#fffbeb]" : "bg-[#fef2f2]"
+                        }`}
+                      >
+                        <p className="text-[11px] font-medium text-[#525252]">
+                          {isOperatingInProfit
+                            ? "Net Profit (In Profit)"
+                            : "Net Loss (At a Loss)"}
+                        </p>
+                        <p
+                          className={`mt-1 font-mono text-xl font-semibold ${
+                            isOperatingInProfit
+                              ? "text-[#047857]"
+                              : "text-[#dc2626]"
+                          }`}
+                        >
+                          {isOperatingInProfit ? "+" : "-"}
+                          {formatMwk(Math.abs(netMonthResult))}
+                        </p>
+                        <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                          {isOperatingInProfit
+                            ? `Shop retains ${profitMarginPct}% after expenses & commissions.`
+                            : "Expenses exceed current recorded service revenue."}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Row 2: Shop Activity & Visits by Status */}
               <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
                 <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-8">
@@ -2289,7 +2412,7 @@ export function AdminDashboard() {
                           : "text-[#525252] hover:text-[#111111]"
                       }`}
                     >
-                      Calendar Table
+                      Attendance Calendar
                     </button>
                     <button
                       type="button"
@@ -2335,64 +2458,120 @@ export function AdminDashboard() {
               </div>
 
               {bookingsViewMode === "calendar" ? (() => {
-                const calendarRecords: Record<
-                  number,
-                  { customer: string; service: string; time: string; barber: string }[]
-                > = {
+                type AttendedClientRecord = {
+                  customer: string;
+                  service: string;
+                  time: string;
+                  barber: string;
+                  amountMwk: number;
+                  method: "Cash" | "Mobile Money" | "Online";
+                };
+                const attendedRecords: Record<number, AttendedClientRecord[]> = {
                   18: [
-                    { customer: "Chisomo Banda", service: "Cut and Wash", time: "14:30", barber: "Kondwani Phiri" },
-                    { customer: "Thabo Mwale", service: "VIP Cut", time: "16:00", barber: "Timo Banda" },
+                    { customer: "Chisomo Banda", service: "Cut and Wash", time: "14:30", barber: "Kondwani Phiri", amountMwk: 5000, method: "Online" },
+                    { customer: "Thabo Mwale", service: "VIP Cut", time: "16:00", barber: "Timo Banda", amountMwk: 5000, method: "Cash" },
                   ],
                   19: [
-                    { customer: "Dalitso Phiri", service: "Basic Cut", time: "10:00", barber: "Yamikani Chirwa" },
-                    { customer: "Lumbani Gondwe", service: "Facial Treatment", time: "12:00", barber: "Timo Banda" },
-                    { customer: "Mphatso Kamanga", service: "VIP Cut", time: "15:30", barber: "Kondwani Phiri" },
+                    { customer: "Dalitso Phiri", service: "Basic Cut", time: "10:00", barber: "Yamikani Chirwa", amountMwk: 3000, method: "Cash" },
+                    { customer: "Lumbani Gondwe", service: "Facial Treatment", time: "12:00", barber: "Timo Banda", amountMwk: 10000, method: "Mobile Money" },
+                    { customer: "Mphatso Kamanga", service: "VIP Cut", time: "15:30", barber: "Kondwani Phiri", amountMwk: 5000, method: "Cash" },
                   ],
                   20: [
-                    { customer: "Yamikani Chirwa", service: "Hair Conditioning", time: "09:30", barber: "Timo Banda" },
+                    { customer: "Yamikani Chirwa", service: "Hair Conditioning", time: "09:30", barber: "Timo Banda", amountMwk: 6000, method: "Mobile Money" },
                   ],
                   21: [
-                    { customer: "Chisomo Banda", service: "VIP Cut", time: "09:15", barber: "Timo Banda" },
-                    { customer: "Pemphero Nkhoma", service: "Basic Cut", time: "11:00", barber: "Kondwani Phiri" },
-                    { customer: "Takondwa Zimba", service: "Kids Cut", time: "13:30", barber: "Yamikani Chirwa" },
-                    { customer: "Kondwani Mwanza", service: "Cut and Wash", time: "16:45", barber: "Timo Banda" },
+                    { customer: "Chisomo Banda", service: "VIP Cut", time: "09:15", barber: "Timo Banda", amountMwk: 5000, method: "Online" },
+                    { customer: "Pemphero Nkhoma", service: "Basic Cut", time: "11:00", barber: "Kondwani Phiri", amountMwk: 3000, method: "Cash" },
+                    { customer: "Takondwa Zimba", service: "Kids Cut", time: "13:30", barber: "Yamikani Chirwa", amountMwk: 2000, method: "Cash" },
+                    { customer: "Kondwani Mwanza", service: "Cut and Wash", time: "16:45", barber: "Timo Banda", amountMwk: 5000, method: "Mobile Money" },
                   ],
-                  22: bookings.map((b) => ({
-                    customer: b.customer,
-                    service: b.service,
-                    time: b.slot,
-                    barber: b.barber,
-                  })),
+                  22: [
+                    ...bookings
+                      .filter(
+                        (b) => b.status === "Completed" || b.status === "Confirmed"
+                      )
+                      .map((b) => ({
+                        customer: b.customer,
+                        service: b.service,
+                        time: b.slot,
+                        barber: b.barber,
+                        amountMwk: b.amountMwk,
+                        method: "Online" as const,
+                      })),
+                    { customer: "Tadala Banda", service: "Facial Treatment", time: "15:15", barber: "Yamikani Chirwa", amountMwk: 10000, method: "Mobile Money" },
+                  ],
                   23: [
-                    { customer: "Wongani Kanyenda", service: "VIP Cut", time: "10:30", barber: "Timo Banda" },
-                    { customer: "Chimwemwe Chunda", service: "Facial Treatment", time: "14:00", barber: "Yamikani Chirwa" },
+                    { customer: "Wongani Kanyenda", service: "VIP Cut", time: "10:30", barber: "Timo Banda", amountMwk: 5000, method: "Cash" },
+                    { customer: "Chimwemwe Chunda", service: "Facial Treatment", time: "14:00", barber: "Yamikani Chirwa", amountMwk: 10000, method: "Mobile Money" },
                   ],
                 };
 
                 const selectedDayEntries =
-                  calendarRecords[selectedCalendarDay] ?? [];
+                  attendedRecords[selectedCalendarDay] ?? [];
+                const selectedDayRevenue = selectedDayEntries.reduce(
+                  (acc, item) => acc + item.amountMwk,
+                  0
+                );
+                const monthAttendedClients = Object.values(
+                  attendedRecords
+                ).reduce((acc, list) => acc + list.length, 0);
+                const monthAttendedRevenue = Object.values(
+                  attendedRecords
+                ).reduce(
+                  (acc, list) =>
+                    acc + list.reduce((s, entry) => s + entry.amountMwk, 0),
+                  0
+                );
 
                 return (
                   <div className="space-y-5">
+                    {/* Monthly Attendance & Revenue KPI Strip */}
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      <div className="rounded-xl bg-[#fafafa] p-3.5 text-xs">
+                        <p className="text-[#6e6e6e]">Total Clients Attended</p>
+                        <p className="mt-1 font-mono text-lg font-semibold text-[#111111]">
+                          {monthAttendedClients} clients
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#fafafa] p-3.5 text-xs">
+                        <p className="text-[#6e6e6e]">
+                          Total Revenue from Attended Visits
+                        </p>
+                        <p className="mt-1 font-mono text-lg font-semibold text-[#d97706]">
+                          {formatMwk(monthAttendedRevenue)}
+                        </p>
+                      </div>
+                      <div className="rounded-xl bg-[#fafafa] p-3.5 text-xs">
+                        <p className="text-[#6e6e6e]">
+                          Dec {selectedCalendarDay} Day Revenue
+                        </p>
+                        <p className="mt-1 font-mono text-lg font-semibold text-[#111111]">
+                          {formatMwk(selectedDayRevenue)}
+                        </p>
+                      </div>
+                    </div>
+
                     {/* Full-Width Calendar Table */}
                     <div className="rounded-2xl border border-[#ececec] bg-[#fafafa] p-4 sm:p-5">
                       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-semibold text-[#111111]">
-                            December 2026 — Full Bookings Calendar Table
+                            December 2026 — Clients Attended &amp; Daily Revenue
                           </h3>
                           <p className="text-[11px] text-[#6e6e6e]">
-                            Number of clients assisted per day. Click any date
-                            cell to inspect customers and services.
+                            Shows actual clients served (walk-ins &amp; checked-in
+                            visits) and revenue generated per day. Click any date
+                            to view who came.
                           </p>
                         </div>
                         <span className="rounded-full bg-[#fff7ed] px-3 py-1 font-mono text-[11px] font-semibold text-[#c7740a]">
-                          Selected: Dec {selectedCalendarDay}, 2026
+                          Dec {selectedCalendarDay}: {selectedDayEntries.length}{" "}
+                          attended · {formatMwk(selectedDayRevenue)}
                         </span>
                       </div>
 
                       <div className="overflow-x-auto">
-                        <div className="min-w-[540px]">
+                        <div className="min-w-[600px]">
                           <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-semibold text-[#8c8c8c] uppercase">
                             <span>Mon</span>
                             <span>Tue</span>
@@ -2407,15 +2586,19 @@ export function AdminDashboard() {
                             <div />
                             {Array.from({ length: 31 }, (_, i) => i + 1).map(
                               (day) => {
-                                const dayList = calendarRecords[day] ?? [];
+                                const dayList = attendedRecords[day] ?? [];
                                 const count = dayList.length;
+                                const dayRev = dayList.reduce(
+                                  (sum, x) => sum + x.amountMwk,
+                                  0
+                                );
                                 const isSelected = selectedCalendarDay === day;
                                 return (
                                   <button
                                     key={day}
                                     type="button"
                                     onClick={() => setSelectedCalendarDay(day)}
-                                    className={`flex min-h-[76px] cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition-all ${
+                                    className={`flex min-h-[84px] cursor-pointer flex-col justify-between rounded-xl border p-2 text-left transition-all ${
                                       isSelected
                                         ? "border-[#111111] bg-[#111111] text-white shadow-sm"
                                         : count > 0
@@ -2432,24 +2615,35 @@ export function AdminDashboard() {
                                           className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
                                             isSelected
                                               ? "bg-[#e58e1a] text-white"
-                                              : "bg-[#fff7ed] text-[#c7740a]"
+                                              : "bg-[#f2f2f2] text-[#111111]"
                                           }`}
                                         >
-                                          {count} client{count === 1 ? "" : "s"}
+                                          {count} attended
                                         </span>
                                       )}
                                     </div>
                                     {count > 0 ? (
-                                      <p
-                                        className={`truncate text-[10px] ${
-                                          isSelected
-                                            ? "text-white/80"
-                                            : "text-[#6e6e6e]"
-                                        }`}
-                                      >
-                                        {dayList[0].customer}
-                                        {count > 1 ? ` +${count - 1}` : ""}
-                                      </p>
+                                      <div className="space-y-0.5">
+                                        <p
+                                          className={`font-mono text-[10px] font-semibold ${
+                                            isSelected
+                                              ? "text-[#fbbf24]"
+                                              : "text-[#d97706]"
+                                          }`}
+                                        >
+                                          {formatMwk(dayRev)}
+                                        </p>
+                                        <p
+                                          className={`truncate text-[10px] ${
+                                            isSelected
+                                              ? "text-white/75"
+                                              : "text-[#6e6e6e]"
+                                          }`}
+                                        >
+                                          {dayList[0].customer}
+                                          {count > 1 ? ` +${count - 1}` : ""}
+                                        </p>
+                                      </div>
                                     ) : (
                                       <span className="text-[10px] opacity-40">
                                         —
@@ -2464,7 +2658,7 @@ export function AdminDashboard() {
                       </div>
                     </div>
 
-                    {/* Selected Day Breakdown: Customers & Services */}
+                    {/* Selected Day Breakdown: Clients Attended & Revenue */}
                     <div className="space-y-3 rounded-2xl border border-[#ececec] bg-white p-5">
                       <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#f0f0f0] pb-3">
                         <div>
@@ -2472,14 +2666,22 @@ export function AdminDashboard() {
                             December {selectedCalendarDay}, 2026
                           </p>
                           <h4 className="text-sm font-semibold text-[#111111]">
-                            Customers &amp; Services Assisted ({selectedDayEntries.length})
+                            Clients Attended ({selectedDayEntries.length})
                           </h4>
+                        </div>
+                        <div className="rounded-xl bg-[#fafafa] px-3.5 py-2 text-right">
+                          <p className="text-[10px] text-[#6e6e6e]">
+                            Daily Revenue Earned
+                          </p>
+                          <p className="font-mono text-sm font-semibold text-[#111111]">
+                            {formatMwk(selectedDayRevenue)}
+                          </p>
                         </div>
                       </div>
 
                       {selectedDayEntries.length === 0 ? (
                         <p className="py-6 text-center text-xs text-[#6e6e6e]">
-                          No recorded client visits on December{" "}
+                          No attended clients recorded on December{" "}
                           {selectedCalendarDay}.
                         </p>
                       ) : (
@@ -2500,10 +2702,13 @@ export function AdminDashboard() {
                                   <p className="truncate text-[11px] text-[#525252]">
                                     {entry.service} · {entry.barber}
                                   </p>
+                                  <p className="font-mono text-[10px] text-[#8c8c8c]">
+                                    {entry.time} · {entry.method}
+                                  </p>
                                 </div>
                               </div>
-                              <span className="shrink-0 font-mono text-[10px] font-medium text-[#6e6e6e]">
-                                {entry.time}
+                              <span className="shrink-0 font-mono text-xs font-semibold text-[#d97706]">
+                                {formatMwk(entry.amountMwk)}
                               </span>
                             </div>
                           ))}
@@ -4059,13 +4264,73 @@ export function AdminDashboard() {
 
           {/* ================= 7. EXPENSES & STOCK ================= */}
           {section === "finance" && (
-            <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-              <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
-                <h2 className="text-sm font-semibold text-[#111111]">
-                  Expenses (Net:{" "}
-                  <span className="font-mono">{formatMwk(netMonthResult)}</span>
-                  )
-                </h2>
+            <div className="space-y-6">
+              {/* Live Income vs Expenses & Profit / Loss Summary Strip */}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-medium text-[#6e6e6e]">
+                    Total Monthly Income
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                    {formatMwk(totalMonthSales)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                    Recorded counter &amp; online service sales
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                  <p className="text-xs font-medium text-[#6e6e6e]">
+                    Total Expenses + Commissions
+                  </p>
+                  <p className="mt-1 font-mono text-2xl font-semibold text-[#111111]">
+                    {formatMwk(totalOutflow)}
+                  </p>
+                  <p className="mt-1 text-[11px] text-[#6e6e6e]">
+                    Shop: {formatMwk(totalExpenses)} · {rules.commissionPercent}%
+                    Comm: {formatMwk(totalCommissionCost)}
+                  </p>
+                </div>
+
+                <div className="rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <p className="text-xs font-medium text-[#6e6e6e]">
+                      {isOperatingInProfit ? "Net Profit" : "Net Loss"}
+                    </p>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 font-mono text-[10px] font-semibold ${
+                        isOperatingInProfit
+                          ? "bg-[#ecfdf5] text-[#047857]"
+                          : "bg-[#fef2f2] text-[#dc2626]"
+                      }`}
+                    >
+                      {isOperatingInProfit ? "IN PROFIT" : "AT A LOSS"}
+                    </span>
+                  </div>
+                  <p
+                    className={`mt-1 font-mono text-2xl font-semibold ${
+                      isOperatingInProfit ? "text-[#047857]" : "text-[#dc2626]"
+                    }`}
+                  >
+                    {isOperatingInProfit ? "+" : "-"}
+                    {formatMwk(Math.abs(netMonthResult))}
+                  </p>
+                  <p className="mt-1 font-mono text-[11px] text-[#6e6e6e]">
+                    Margin: {profitMarginPct}%
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="space-y-4 rounded-2xl border border-[#e5e5e5] bg-white p-5 shadow-2xs lg:col-span-6">
+                  <h2 className="text-sm font-semibold text-[#111111]">
+                    Expenses (Net:{" "}
+                    <span className="font-mono">
+                      {isOperatingInProfit ? "+" : "-"}
+                      {formatMwk(Math.abs(netMonthResult))}
+                    </span>
+                    )
+                  </h2>
 
                 <form onSubmit={handleAddExpense} className="space-y-2.5">
                   <div className="flex flex-wrap gap-2">
@@ -4176,6 +4441,7 @@ export function AdminDashboard() {
                     );
                   })}
                 </div>
+              </div>
               </div>
             </div>
           )}

@@ -5,27 +5,35 @@ import { useState } from "react";
 import { SITE_INFO } from "@/lib/barbershop-data";
 import { RollButton } from "./RollButton";
 
-const SPEND_PRESETS = [
-  { label: "Basic Cut", mwk: 3000 },
-  { label: "VIP Cut", mwk: 5000 },
-  { label: "Cut + Conditioning", mwk: 11000 },
-  { label: "VIP + Facial", mwk: 15000 },
-  { label: "Monthly Regular", mwk: 25000 },
+const CARD_TIERS = [
+  {
+    id: "cut",
+    label: "1 VIP Cut",
+    points: 5,
+    spendLabel: "MWK 5,000 spend · 5 pts",
+  },
+  {
+    id: "combo",
+    label: "Combo + Review",
+    points: 20,
+    spendLabel: "MWK 15,000 + 5 review pts",
+  },
+  {
+    id: "ready",
+    label: "Reward Ready",
+    points: 50,
+    spendLabel: "50 pts reached · 50% OFF unlocked",
+  },
 ];
 
 export function LoyaltySection() {
-  const [selectedMwk, setSelectedMwk] = useState(15000);
-  const [includeFeedback, setIncludeFeedback] = useState(true);
-  const [includeReferral, setIncludeReferral] = useState(false);
-
-  const basePoints = Math.floor(selectedMwk / 1000);
-  const bonusPoints = (includeFeedback ? 5 : 0) + (includeReferral ? 5 : 0);
-  const totalPoints = basePoints + bonusPoints;
-  const progressPct = Math.min(100, Math.round((totalPoints / 50) * 100));
+  const [tierIndex, setTierIndex] = useState(2);
+  const currentTier = CARD_TIERS[tierIndex] ?? CARD_TIERS[2];
+  const progressPct = Math.min(100, Math.round((currentTier.points / 50) * 100));
 
   return (
     <div className="grid grid-cols-1 gap-8 rounded-3xl border border-[#ececec] bg-[#fafafa] p-6 md:p-10 lg:grid-cols-12 lg:items-center">
-      {/* Left: Interactive Points Calculator */}
+      {/* Left: Clear Loyalty Rules & CTAs */}
       <div className="space-y-6 lg:col-span-7">
         <div className="space-y-3">
           <p className="font-mono text-xs font-medium tracking-wider text-[#e58e1a] uppercase">
@@ -44,59 +52,33 @@ export function LoyaltySection() {
           </p>
         </div>
 
-        {/* Spend Presets */}
-        <div className="space-y-2.5">
-          <p className="text-xs font-medium text-[#525252]">
-            Simulate your visit spend:
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {SPEND_PRESETS.map((preset) => {
-              const active = selectedMwk === preset.mwk;
-              return (
-                <button
-                  key={preset.label}
-                  type="button"
-                  onClick={() => setSelectedMwk(preset.mwk)}
-                  className={`cursor-pointer rounded-full px-3.5 py-2 text-xs font-medium transition-colors ${
-                    active
-                      ? "bg-[#111111] text-white"
-                      : "border border-[#e5e5e5] bg-white text-[#525252] hover:border-[#111111] hover:text-[#111111]"
-                  }`}
-                >
-                  {preset.label} · MWK {preset.mwk.toLocaleString()}
-                </button>
-              );
-            })}
+        {/* Clean Scannable Earn & Redeem Breakdown */}
+        <dl className="grid grid-cols-1 gap-3 border-y border-[#e5e5e5] py-5 sm:grid-cols-3">
+          <div>
+            <dt className="font-mono text-[11px] font-semibold tracking-wide text-[#8c8c8c] uppercase">
+              Earn Per Visit
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-[#111111]">
+              MWK 1,000 = 1 pt
+            </dd>
           </div>
-        </div>
-
-        {/* Bonus Point Toggles */}
-        <div className="flex flex-wrap gap-3">
-          <button
-            type="button"
-            aria-pressed={includeFeedback}
-            onClick={() => setIncludeFeedback((p) => !p)}
-            className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
-              includeFeedback
-                ? "border-[#111111] bg-white text-[#111111]"
-                : "border-[#e5e5e5] bg-transparent text-[#6e6e6e]"
-            }`}
-          >
-            {includeFeedback ? "✓ " : "+ "}Leave Visit Feedback (+5 pts)
-          </button>
-          <button
-            type="button"
-            aria-pressed={includeReferral}
-            onClick={() => setIncludeReferral((p) => !p)}
-            className={`cursor-pointer rounded-xl border px-3.5 py-2 text-xs font-medium transition-colors ${
-              includeReferral
-                ? "border-[#111111] bg-white text-[#111111]"
-                : "border-[#e5e5e5] bg-transparent text-[#6e6e6e]"
-            }`}
-          >
-            {includeReferral ? "✓ " : "+ "}Invite a Friend (+5 pts)
-          </button>
-        </div>
+          <div>
+            <dt className="font-mono text-[11px] font-semibold tracking-wide text-[#8c8c8c] uppercase">
+              Bonus Points
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-[#111111]">
+              +5 Review · +5 Invite
+            </dd>
+          </div>
+          <div>
+            <dt className="font-mono text-[11px] font-semibold tracking-wide text-[#8c8c8c] uppercase">
+              50-Point Reward
+            </dt>
+            <dd className="mt-1 text-sm font-semibold text-[#d97706]">
+              50% Off Any Service
+            </dd>
+          </div>
+        </dl>
 
         <div className="flex flex-wrap gap-3 pt-1">
           <RollButton href="/portal" variant="primary" size="md">
@@ -108,7 +90,7 @@ export function LoyaltySection() {
         </div>
       </div>
 
-      {/* Right: Sleek Digital Black Loyalty Card Preview */}
+      {/* Right: Sleek Digital Black Loyalty Card Preview (Self-Contained Switcher) */}
       <div className="lg:col-span-5">
         <div className="float-slow relative overflow-hidden rounded-3xl bg-[#111111] p-7 text-white shadow-xl">
           <div
@@ -137,16 +119,42 @@ export function LoyaltySection() {
             <span className="font-mono text-xs text-[#f59e0b]">ACTIVE</span>
           </div>
 
-          <div className="relative z-10 my-7 flex items-end justify-between gap-4">
+          {/* Inline Compact Segmented Switcher Inside Card */}
+          <div
+            role="tablist"
+            aria-label="Member card milestone preview"
+            className="relative z-10 mt-5 grid grid-cols-3 gap-1 rounded-full bg-white/10 p-1"
+          >
+            {CARD_TIERS.map((tier, idx) => {
+              const active = tierIndex === idx;
+              return (
+                <button
+                  key={tier.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => setTierIndex(idx)}
+                  className={`cursor-pointer rounded-full py-1.5 text-[11px] font-medium transition-colors ${
+                    active
+                      ? "bg-white text-[#111111]"
+                      : "text-white/75 hover:text-white"
+                  }`}
+                >
+                  {tier.label}
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="relative z-10 my-6 flex items-end justify-between gap-4">
             <div>
-              <p className="text-xs text-white/60">Points Earned</p>
+              <p className="text-xs text-white/60">Points Balance</p>
               <p className="mt-1 font-mono text-4xl font-semibold tracking-tight text-white">
-                {totalPoints}{" "}
+                {currentTier.points}{" "}
                 <span className="text-base font-normal text-white/60">pts</span>
               </p>
-              <p className="mt-1 font-mono text-[11px] text-white/60">
-                MWK {selectedMwk.toLocaleString()} spend ({basePoints} pts)
-                {bonusPoints > 0 ? ` + ${bonusPoints} bonus` : ""}
+              <p className="mt-1 font-mono text-[11px] text-white/65">
+                {currentTier.spendLabel}
               </p>
             </div>
 
@@ -172,8 +180,8 @@ export function LoyaltySection() {
           <div className="relative z-10 space-y-2 border-t border-white/15 pt-5">
             <div className="flex items-center justify-between text-xs">
               <span className="text-white/75">50% Discount Milestone</span>
-              <span className="font-mono text-white">
-                {totalPoints} / 50 pts ({progressPct}%)
+              <span className="font-mono text-[#fbbf24]">
+                {currentTier.points} / 50 pts ({progressPct}%)
               </span>
             </div>
             <div className="h-2 w-full overflow-hidden rounded-full bg-white/15">
