@@ -2570,7 +2570,129 @@ export function AdminDashboard() {
                         </span>
                       </div>
 
-                      <div className="overflow-x-auto">
+                      {/* MOBILE COMPACT CALENDAR (Zero Horizontal Scroll) */}
+                      <div className="space-y-4 md:hidden">
+                        <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-[#8c8c8c] uppercase">
+                          <span>M</span>
+                          <span>T</span>
+                          <span>W</span>
+                          <span>T</span>
+                          <span>F</span>
+                          <span>S</span>
+                          <span>S</span>
+                        </div>
+                        <div className="grid grid-cols-7 gap-1.5">
+                          {/* Dec 1, 2026 is a Tuesday -> 1 leading spacer */}
+                          <div />
+                          {Array.from({ length: 31 }, (_, i) => i + 1).map(
+                            (day) => {
+                              const dayList = attendedRecords[day] ?? [];
+                              const count = dayList.length;
+                              const dayRev = dayList.reduce(
+                                (sum, x) => sum + x.amountMwk,
+                                0
+                              );
+                              const isSelected = selectedCalendarDay === day;
+                              const revShort =
+                                dayRev >= 1000
+                                  ? `${Math.round(dayRev / 1000)}k`
+                                  : `${dayRev}`;
+                              return (
+                                <button
+                                  key={day}
+                                  type="button"
+                                  onClick={() => setSelectedCalendarDay(day)}
+                                  className={`flex aspect-square cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border text-center transition-all ${
+                                    isSelected
+                                      ? "border-[#111111] bg-[#111111] text-white shadow-xs"
+                                      : count > 0
+                                        ? "border-[#e5e5e5] bg-white text-[#111111]"
+                                        : "border-transparent bg-white/60 text-[#9ca3af]"
+                                  }`}
+                                >
+                                  <span className="font-mono text-xs font-semibold leading-none">
+                                    {day}
+                                  </span>
+                                  {count > 0 ? (
+                                    <span
+                                      className={`font-mono text-[9px] font-semibold leading-none ${
+                                        isSelected
+                                          ? "text-[#fbbf24]"
+                                          : "text-[#d97706]"
+                                      }`}
+                                    >
+                                      {revShort}
+                                    </span>
+                                  ) : (
+                                    <span className="h-[9px]" />
+                                  )}
+                                </button>
+                              );
+                            }
+                          )}
+                        </div>
+
+                        {/* Quick-Jump Active Days List (Clean Mobile Cards) */}
+                        <div className="space-y-2 border-t border-[#e5e5e5] pt-3">
+                          <p className="text-[11px] font-medium text-[#6e6e6e]">
+                            Days with Attended Clients
+                          </p>
+                          <div className="grid grid-cols-2 gap-2">
+                            {Object.entries(attendedRecords).map(
+                              ([dayKey, list]) => {
+                                const dayNum = Number(dayKey);
+                                const rev = list.reduce(
+                                  (sum, x) => sum + x.amountMwk,
+                                  0
+                                );
+                                const isSelected =
+                                  selectedCalendarDay === dayNum;
+                                return (
+                                  <button
+                                    key={dayNum}
+                                    type="button"
+                                    onClick={() =>
+                                      setSelectedCalendarDay(dayNum)
+                                    }
+                                    className={`cursor-pointer rounded-xl border p-3 text-left transition-all ${
+                                      isSelected
+                                        ? "border-[#111111] bg-[#111111] text-white"
+                                        : "border-[#e5e5e5] bg-white text-[#111111]"
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between gap-1">
+                                      <span className="font-mono text-xs font-semibold">
+                                        Dec {dayNum}
+                                      </span>
+                                      <span
+                                        className={`rounded-full px-1.5 py-0.5 font-mono text-[9px] font-semibold ${
+                                          isSelected
+                                            ? "bg-[#e58e1a] text-white"
+                                            : "bg-[#f2f2f2] text-[#111111]"
+                                        }`}
+                                      >
+                                        {list.length}
+                                      </span>
+                                    </div>
+                                    <p
+                                      className={`mt-1 font-mono text-[11px] font-semibold ${
+                                        isSelected
+                                          ? "text-[#fbbf24]"
+                                          : "text-[#d97706]"
+                                      }`}
+                                    >
+                                      {formatMwk(rev)}
+                                    </p>
+                                  </button>
+                                );
+                              }
+                            )}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* DESKTOP FULL CALENDAR TABLE */}
+                      <div className="hidden overflow-x-auto md:block">
                         <div className="min-w-[600px]">
                           <div className="grid grid-cols-7 gap-2 text-center text-[10px] font-semibold text-[#8c8c8c] uppercase">
                             <span>Mon</span>
